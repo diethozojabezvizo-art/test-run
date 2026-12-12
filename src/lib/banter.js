@@ -190,7 +190,6 @@ export function eduBanter({ firstEmi, paidDuringStudy, interestDuringStudy }) {
 
 export function taxBanter({ total }) {
   if (total >= 300000) return { key: 'tax-big', lines: [
-    'The taxman is giving money back. Mark the date, this is historic.',
     'Section 80E: the one chapter of the tax law that actually likes you.',
   ] }
   return { key: 'tax-small', lines: [
