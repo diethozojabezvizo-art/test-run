@@ -83,7 +83,7 @@ export const LOGO_OPTIONS = [
   },
   {
     name: 'Mark with name',
-    vb: '0 0 104 32',
+    vb: '0 0 116 32',
     svg: `<defs>${grad('lg-10', ['#2563eb', '#7c3aed'])}</defs>
       <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-10)"/>
       <path d="${peaks}" fill="#fff" stroke="#fff" stroke-width="0.8" stroke-linejoin="round"/>
