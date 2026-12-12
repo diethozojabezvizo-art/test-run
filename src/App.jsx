@@ -4,7 +4,6 @@ import { AnimatePresence, LazyMotion, domMax, m } from 'framer-motion'
 import { useMotionTokens } from './components/motion.js'
 import { FAQ } from './faq.js'
 import Logo from './components/Logo.jsx'
-import LogoOptions from './components/LogoOptions.jsx'
 import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
 import PrepaymentTool from './tools/PrepaymentTool.jsx'
@@ -182,14 +181,11 @@ export default function App() {
     <div className="bg-glow" aria-hidden="true" />
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
       <header className="flex h-20 items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-          <a href="./" className="group flex shrink-0 items-center gap-2 text-head" aria-label="Magnitude, home">
-            <Logo className="size-8 transition-transform duration-300 group-hover:-rotate-6" />
-            <span className="text-base font-semibold tracking-tight sm:text-lg">Magnitude</span>
-            <span className="hidden rounded-full border border-line px-2 py-0.5 text-xs text-body sm:inline">test run</span>
-          </a>
-          <LogoOptions />
-        </div>
+        <a href="./" className="group flex items-center gap-2.5 text-head" aria-label="Magnitude, home">
+          <Logo className="size-8 transition-transform duration-300 group-hover:-rotate-6" />
+          <span className="text-lg font-semibold tracking-tight">Magnitude</span>
+          <span className="rounded-full border border-line px-2 py-0.5 text-xs text-body">test run</span>
+        </a>
         <ThemeToggle dark={dark} setDark={setDark} />
       </header>
 

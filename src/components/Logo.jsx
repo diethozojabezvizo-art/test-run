@@ -2,28 +2,24 @@ import { m } from 'framer-motion'
 import { useMotionTokens } from './motion.js'
 
 /*
-  Magnitude mark: |▁▃▆| — the two bars of the maths "magnitude" sign |x|,
-  holding three rising bars, like a loan being paid down from the other side.
-  The inner bars grow in on load, one after another.
+  Magnitude mark: two see-through peaks, blue and violet, overlapping to form
+  an M. The peaks rise into place on load, one after the other.
 */
+const PEAKS = [
+  { d: 'M4.5 25.5 11.5 7l7 18.5z', fill: '#2563eb', opacity: 0.92 },
+  { d: 'M13.5 25.5 20.5 7l7 18.5z', fill: '#8b5cf6', opacity: 0.82 },
+]
+
 export default function Logo({ className = 'size-8' }) {
   const t = useMotionTokens()
-  const bars = [
-    { x: 11, h: 7 },
-    { x: 15.25, h: 12 },
-    { x: 19.5, h: 17 },
-  ]
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="var(--c-accent)" />
-      <rect x="6" y="7" width="2.4" height="18" rx="1.2" fill="var(--c-on-accent)" />
-      <rect x="23.6" y="7" width="2.4" height="18" rx="1.2" fill="var(--c-on-accent)" />
-      {bars.map((b, i) => (
-        <m.rect key={i} x={b.x} y={24 - b.h} width="2.6" height={b.h} rx="1.3" fill="var(--c-on-accent)"
+      {PEAKS.map((p, i) => (
+        <m.path key={i} d={p.d} fill={p.fill} stroke={p.fill} strokeWidth="2" strokeLinejoin="round"
           style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
-          initial={{ scaleY: t.reduce ? 1 : 0, opacity: t.reduce ? 1 : 0.4 }}
-          animate={{ scaleY: 1, opacity: i === 2 ? 1 : 0.75 }}
-          transition={t.reduce ? t.spring : { ...t.soft, delay: 0.15 + i * 0.12 }} />
+          initial={{ scaleY: t.reduce ? 1 : 0.2, opacity: t.reduce ? p.opacity : 0 }}
+          animate={{ scaleY: 1, opacity: p.opacity }}
+          transition={t.reduce ? t.spring : { ...t.soft, delay: 0.1 + i * 0.12 }} />
       ))}
     </svg>
   )
