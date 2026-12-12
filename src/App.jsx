@@ -73,7 +73,7 @@ function Tabs({ active, onChange }) {
   }
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
-      className="grid grid-cols-2 border-b border-line sm:flex sm:flex-wrap sm:gap-x-8">
+      className="grid grid-cols-2 border-b border-line md:grid-cols-5">
       {TOOLS.map((tool) => {
         const selected = tool.id === active
         return (
