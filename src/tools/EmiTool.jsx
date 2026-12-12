@@ -25,7 +25,7 @@ function Toggle({ on, onChange, label, hint }) {
 
 export default function EmiTool({ loan, setLoan }) {
   const [stepUp, setStepUp] = useState(false)
-  const [growth, setGrowth] = useState(5)
+  const [growth, setGrowth] = useState(0)
   const t = useMotionTokens()
   const flat = loanSummary(loan.amount, loan.rate, loan.years)
   const su = stepUpEmi(loan.amount, loan.rate, loan.years, growth)
@@ -39,13 +39,13 @@ export default function EmiTool({ loan, setLoan }) {
       inputs={
         <>
           <LoanFields loan={loan} setLoan={setLoan} />
-          <Toggle on={stepUp} onChange={setStepUp} label="Step-up EMI" hint="Start lower; the EMI rises every year as your salary grows" />
+          <Toggle on={stepUp} onChange={(on) => { setStepUp(on); if (on) setGrowth(0) }} label="Step-up EMI" hint="Start lower; the EMI rises every year as your salary grows" />
           <AnimatePresence initial={false}>
             {stepUp && (
               <m.div key="growth" className="overflow-hidden"
                 initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1, transition: t.enter }}
                 exit={{ height: 0, opacity: 0, transition: t.exit }}>
-                <Field label="EMI rises each year by" value={growth} onChange={setGrowth} min={1} max={15} step={1} kind="percent" hint="5–10% is common" />
+                <Field label="EMI rises each year by" value={growth} onChange={setGrowth} min={0} max={15} step={1} kind="percent" hint="5–10% is common" />
               </m.div>
             )}
           </AnimatePresence>
@@ -54,7 +54,7 @@ export default function EmiTool({ loan, setLoan }) {
       results={
         <>
           <Headline label={stepUp ? 'First-year EMI' : 'Monthly EMI'}
-            note={stepUp ? `rises ${growth}% a year · flat EMI would be ${formatINR(flat.emi)}` : null}>
+            note={stepUp ? (growth > 0 ? `rises ${growth}% a year · flat EMI would be ${formatINR(flat.emi)}` : 'Move the slider to set the yearly rise') : null}>
             <RollingINR value={stepUp ? su.firstEmi : flat.emi} />
           </Headline>
           <Reveal className="flex items-center gap-6 border-t border-line py-6 sm:gap-8">
