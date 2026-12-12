@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { prepayBanter } from '../lib/banter.js'
 import { prepaymentEffect, formatINR, formatMonths, formatSooner } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { TearCalendar } from '../components/visuals.jsx'
@@ -33,6 +35,7 @@ export default function PrepaymentTool({ loan, setLoan }) {
           <Headline label="Interest saved" note={`by paying ${formatINR(payment)} after ${formatMonths(when)}`}>
             <RollingINR value={p.interestSaved} />
           </Headline>
+          <Banter pick={prepayBanter(p)} />
           <Reveal className="border-t border-line pt-7 pb-6">
             <TearCalendar months={p.newMonths} />
             <p className="mt-6 text-xl font-semibold tracking-tight sm:text-2xl" aria-live="polite">

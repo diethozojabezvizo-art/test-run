@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { emiBanter } from '../lib/banter.js'
 import { AnimatePresence, m } from 'framer-motion'
 import { loanSummary, stepUpEmi, formatINR } from '../lib/finance.js'
 import { Field, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
@@ -57,6 +59,7 @@ export default function EmiTool({ loan, setLoan }) {
             note={stepUp ? `rises ${growth}% a year · flat EMI would be ${formatINR(flat.emi)}` : null}>
             <RollingINR value={stepUp ? su.firstEmi : flat.emi} />
           </Headline>
+          <Banter pick={emiBanter({ amount: loan.amount, rate: loan.rate, years: loan.years, interest, emi: stepUp ? su.firstEmi : flat.emi, stepUp })} />
           <Reveal className="flex items-center gap-6 border-t border-line py-6 sm:gap-8">
             <LoanRing principal={shown.principal} interest={shown.interest} />
             <dl className="min-w-0 flex-1 space-y-4">

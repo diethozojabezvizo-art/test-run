@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { compareBanter } from '../lib/banter.js'
 import { m } from 'framer-motion'
 import { loanSummary, formatINR } from '../lib/finance.js'
 import { Field, GroupLabel, Reveal, RollingINR, ToolLayout } from '../components/ui.jsx'
@@ -64,6 +66,7 @@ export default function CompareTool() {
               {winner ? <>Loan {winner} saves you <span className="num">{formatINR(Math.abs(diff))}</span> in interest.</> : 'Both loans cost the same in interest.'}
             </span>
           </Reveal>
+          <div className="mt-5"><Banter pick={compareBanter({ diff })} /></div>
           <Reveal><CompareBars a={sa} b={sb} /></Reveal>
           <Reveal className="mt-2 grid grid-cols-2 gap-3 text-center text-sm sm:gap-4">
             <span>Loan A total</span><span>Loan B total</span>

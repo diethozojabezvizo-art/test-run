@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { investBanter } from '../lib/banter.js'
 import { investVsPrepay, formatINR, formatMonths } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { CompareBars } from '../components/visuals.jsx'
@@ -31,6 +33,7 @@ export default function InvestTool({ loan, setLoan }) {
           <Headline label={investWins ? 'Investing leaves you ahead by' : 'Prepaying leaves you ahead by'} note={`after ${loan.years} years, post-tax`}>
             <RollingINR value={gap} />
           </Headline>
+          <Banter pick={investBanter({ investWins })} />
           <Reveal className="border-t border-line">
             <CompareBars a={{ totalPayable: r.prepay.corpus, principal: r.prepay.corpus }} b={{ totalPayable: r.invest.corpus, principal: r.invest.corpus }} />
             <div className="mt-2 grid grid-cols-2 text-center text-sm"><span>Prepay first</span><span>Invest</span></div>

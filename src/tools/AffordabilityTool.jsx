@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { affordBanter } from '../lib/banter.js'
 import { maxLoanForEmi, formatINR } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { IncomeBar } from '../components/visuals.jsx'
@@ -36,6 +38,7 @@ export default function AffordabilityTool() {
             note={budget > 0 ? null : 'Your existing EMIs already use up this share of your salary.'}>
             <RollingINR value={maxLoan} />
           </Headline>
+          <Banter pick={affordBanter({ budget, maxLoan, share })} />
           <Reveal className="border-t border-line py-6">
             <IncomeBar salary={salary} existing={existing} newEmi={affordableEmi} share={share} />
           </Reveal>

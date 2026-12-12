@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { taxBanter } from '../lib/banter.js'
 import { educationLoan, tax80E, formatINR } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { YearBars } from '../components/visuals.jsx'
@@ -32,6 +34,7 @@ export default function TaxTool({ edu }) {
           <Headline label="Total tax saved over 8 years" note={`in the ${slab}% slab`}>
             <RollingINR value={t.total} />
           </Headline>
+          <Banter pick={taxBanter(t)} />
           <Reveal className="border-t border-line py-6">
             <YearBars values={t.rows.map((x) => x.saved)} />
           </Reveal>

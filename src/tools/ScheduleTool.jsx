@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { scheduleBanter } from '../lib/banter.js'
 import { AnimatePresence, m } from 'framer-motion'
 import { loanSummary, yearlySchedule, formatINR } from '../lib/finance.js'
 import { Headline, Reveal, RollingINR, ToolLayout } from '../components/ui.jsx'
@@ -48,6 +50,7 @@ export default function ScheduleTool({ loan, setLoan }) {
       results={
         <>
           <Headline label="Monthly EMI"><RollingINR value={s.emi} /></Headline>
+          <Banter pick={scheduleBanter({ amount: loan.amount, interest: s.totalInterest })} />
           <Reveal>
             <m.button
               type="button"

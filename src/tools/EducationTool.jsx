@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { eduBanter } from '../lib/banter.js'
 import { educationLoan, formatINR, formatMonths } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { LoanTimeline } from '../components/visuals.jsx'
@@ -44,6 +46,7 @@ export default function EducationTool({ edu, setEdu }) {
           <Headline label="EMI when repayment starts" note={`after ${formatMonths(r.studyMonths)} of study and grace`}>
             <RollingINR value={r.firstEmi} />
           </Headline>
+          <Banter pick={eduBanter(r)} />
           <Reveal className="border-t border-line py-6">
             <LoanTimeline courseYears={edu.courseYears} graceMonths={edu.graceMonths} repayYears={edu.repayYears} tranches={r.tranches} />
           </Reveal>

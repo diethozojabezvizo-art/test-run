@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { rateBanter } from '../lib/banter.js'
 import { loanSummary, formatINR } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { ChangeBeam } from '../components/visuals.jsx'
@@ -32,6 +34,7 @@ export default function RateChangeTool({ loan, setLoan }) {
       results={
         <>
           <Headline label={`New EMI at ${newRate}%`} note={label}><RollingINR value={next.emi} /></Headline>
+          <Banter pick={rateBanter({ change })} />
           <Reveal className="border-t border-line py-6">
             <ChangeBeam pct={(diff / (now.emi || 1)) * 100} />
           </Reveal>

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Banter from '../components/Banter.jsx'
+import { roiBanter } from '../lib/banter.js'
 import { mbaReturn, formatINR } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, Row, ToolLayout } from '../components/ui.jsx'
 import { YearBars } from '../components/visuals.jsx'
@@ -40,6 +42,7 @@ export default function RoiTool() {
           <Headline label="Return per year (IRR)" note={`over ${horizon} years after the course`}>
             <span className="num">{r.irr === null ? '—' : `${r.irr.toFixed(1)}%`}</span>
           </Headline>
+          <Banter pick={roiBanter(r)} />
           <Reveal className="border-t border-line py-6">
             <YearBars values={gains} label="Year" />
             <p className="mt-2 text-xs">Extra salary each year compared with not doing the course.</p>
