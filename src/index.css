@@ -244,3 +244,13 @@ input[type='range']:active::-moz-range-thumb {
   .bg-glow::before, .bg-glow::after { animation: none; }
   .card { transition: none; }
 }
+
+/* Phones: tabs are one swipeable row, with a soft fade on the right hinting there is more. */
+@media (max-width: 767px) {
+  .tab-scroll {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .tab-scroll::-webkit-scrollbar { display: none; }
+}

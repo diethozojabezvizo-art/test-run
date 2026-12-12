@@ -74,7 +74,7 @@ function Tabs({ active, onChange }) {
   }
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
-      className="grid grid-cols-2 border-b border-line md:grid-cols-5">
+      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
       {TOOLS.map((tool) => {
         const selected = tool.id === active
         return (
@@ -86,8 +86,8 @@ function Tabs({ active, onChange }) {
             aria-selected={selected}
             aria-controls="tool-panel"
             tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(tool.id)}
-            className={`relative -mb-px min-h-11 px-1 py-3 text-base font-medium whitespace-nowrap transition-colors duration-200 ${
+            onClick={(e) => { onChange(tool.id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }}
+            className={`relative -mb-px min-h-11 shrink-0 snap-start px-4 py-3 text-base font-medium whitespace-nowrap transition-colors duration-200 md:px-1 ${
               selected ? 'text-accent' : 'hover:text-head'
             }`}
           >
