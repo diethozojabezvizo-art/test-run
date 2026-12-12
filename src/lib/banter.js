@@ -16,7 +16,12 @@ export function emiBanter({ amount, rate, years, interest, emi, stepUp }) {
   if (amount >= 20000000) return { key: 'emi-huge', lines: [
     'Is this a loan or a Series A round?',
     'Somewhere, a bank manager just loosened their tie and opened the good biscuits.',
-    "At this amount, the bank won't send an SMS. It'll send a cake.",
+    "At this amount, the bank won't send an SMS. It'll send recovery agents. With a bouquet.",
+  ] }
+  if (emi >= 100000) return { key: 'emi-big', lines: [
+    "At this EMI, the bank won't send an SMS. It'll send recovery agents.",
+    'An EMI with this many zeros deserves its own parking spot.',
+    'This EMI earns more per month than most interns. It just never keeps any.',
   ] }
   if (interest > amount * 1.5) return { key: 'emi-interest-huge', lines: [
     'You buy one house. The bank buys a second one. With your money.',
