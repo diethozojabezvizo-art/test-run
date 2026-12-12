@@ -1,10 +1,10 @@
 import { LOGO_OPTIONS } from './logoOptions.js'
 
-/* Test run only: eight logo ideas in one row, numbered, so one can be picked.
+/* Test run only: ten logo ideas in one row, numbered, so one can be picked.
    On a phone the row scrolls sideways instead of wrapping. */
 export default function LogoOptions() {
   return (
-    <div className="no-scrollbar min-w-0 overflow-x-auto" aria-label="Logo options 1 to 8">
+    <div className="no-scrollbar min-w-0 overflow-x-auto" aria-label={`Logo options 1 to ${LOGO_OPTIONS.length}`}>
       <ul className="flex w-max items-start gap-2 pr-1 sm:gap-3">
         {LOGO_OPTIONS.map((o, i) => (
           <li key={o.name} className="flex shrink-0 flex-col items-center gap-1" title={`${i + 1}. ${o.name}`}>

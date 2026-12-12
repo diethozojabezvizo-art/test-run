@@ -1,5 +1,5 @@
 /*
-  Test run only: eight logo ideas built around the word "Magnitude" (size,
+  Test run only: ten logo ideas built around the word "Magnitude" (size,
   scale, strength), to pick from. Each is plain SVG markup in a 32 x 32 box.
   Colours come from the site theme so they work in dark mode too:
   A = accent blue, W = white on accent, H = heading colour.
@@ -71,5 +71,17 @@ export const LOGO_OPTIONS = [
     svg: `<rect x="1.25" y="1.25" width="29.5" height="29.5" rx="8.5" fill="none" stroke="${H}" stroke-width="1.8"/>
       <path d="M7.5 9v14M24.5 9v14" stroke="${H}" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M11.5 22V10.5l4.5 6 4.5-6V22" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  },
+  {
+    name: 'Growing dots',
+    svg: `${tile}<circle cx="7.5" cy="21.2" r="1.8" fill="${W}" opacity="0.55"/>
+      <circle cx="13.5" cy="19.5" r="3.5" fill="${W}" opacity="0.8"/>
+      <circle cx="23" cy="17.2" r="5.8" fill="${W}"/>`,
+  },
+  {
+    name: 'Magnifier',
+    svg: `${tile}<circle cx="14" cy="14" r="6.5" ${line} stroke-width="2.6"/>
+      <path d="M19 19l5.5 5.5" ${line} stroke-width="3.2"/>
+      <path d="M14 11v6M11 14h6" ${line} stroke-width="2"/>`,
   },
 ]
