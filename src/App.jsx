@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { AnimatePresence, LazyMotion, domMax, m } from 'framer-motion'
 import { useMotionTokens } from './components/motion.js'
 import { FAQ } from './faq.js'
-import Logo from './components/Logo.jsx'
+import LogoOptions from './components/LogoOptions.jsx'
 import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
 import PrepaymentTool from './tools/PrepaymentTool.jsx'
@@ -111,7 +111,7 @@ function ThemeToggle({ dark, setDark }) {
       onClick={(e) => setDark(!dark, e.currentTarget)}
       whileTap={{ scale: t.reduce ? 1 : 0.92 }}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="flex size-11 items-center justify-center overflow-hidden rounded-full border border-line text-head transition-colors duration-200 hover:border-head"
+      className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line text-head transition-colors duration-200 hover:border-head"
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <m.svg key={dark ? 'sun' : 'moon'} aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
@@ -180,12 +180,14 @@ export default function App() {
     <LazyMotion features={domMax} strict>
     <div className="bg-glow" aria-hidden="true" />
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
-      <header className="flex h-20 items-center justify-between">
-        <a href="./" className="group flex items-center gap-2.5 text-head" aria-label="Magnitude, home">
-          <Logo className="size-8 transition-transform duration-300 group-hover:-rotate-6" />
-          <span className="text-lg font-semibold tracking-tight">Magnitude</span>
-          <span className="rounded-full border border-line px-2 py-0.5 text-xs text-body">test run</span>
-        </a>
+      <header className="flex h-20 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+          <LogoOptions />
+          <a href="./" className="flex items-center gap-2 text-head" aria-label="Magnitude, home">
+            <span className="text-base font-semibold tracking-tight sm:text-lg">Magnitude</span>
+            <span className="hidden rounded-full border border-line px-2 py-0.5 text-xs text-body sm:inline">test run</span>
+          </a>
+        </div>
         <ThemeToggle dark={dark} setDark={setDark} />
       </header>
 
