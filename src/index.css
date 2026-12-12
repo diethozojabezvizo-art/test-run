@@ -21,6 +21,8 @@
   --c-line: color-mix(in srgb, #757575 28%, transparent);
   /* test run: page is a soft grey tint, cards are white and float on it */
   --c-page: color-mix(in srgb, #757575 7%, #ffffff);
+  /* big result numbers: one step darker than body text, still grey */
+  --c-strong: color-mix(in srgb, #757575 65%, #000000);
   --c-surface: #ffffff;
   --c-shadow: 0 1px 2px color-mix(in srgb, #000000 6%, transparent), 0 8px 24px -6px color-mix(in srgb, #000000 10%, transparent);
   --c-shadow-hover: 0 2px 4px color-mix(in srgb, #000000 6%, transparent), 0 18px 40px -10px color-mix(in srgb, #000000 16%, transparent);
@@ -33,6 +35,7 @@
   --c-body: #a3a3a3;
   --c-line: color-mix(in srgb, #757575 45%, transparent);
   --c-page: #000000;
+  --c-strong: color-mix(in srgb, #a3a3a3 65%, #ffffff);
   --c-surface: color-mix(in srgb, #ffffff 5%, #000000);
   --c-shadow: 0 0 0 1px color-mix(in srgb, #ffffff 4%, transparent), 0 10px 30px -8px color-mix(in srgb, #000000 80%, transparent);
   --c-shadow-hover: 0 0 0 1px color-mix(in srgb, #ffffff 8%, transparent), 0 20px 44px -10px color-mix(in srgb, #1f6feb 22%, transparent);
@@ -50,6 +53,7 @@
   --color-on-accent: var(--c-on-accent);
   --color-line: var(--c-line);
   --color-surface: var(--c-surface);
+  --color-strong: var(--c-strong);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }
 

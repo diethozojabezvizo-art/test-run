@@ -155,7 +155,7 @@ export function Headline({ label, children, note }) {
   return (
     <Reveal className="pb-6">
       <p className="text-sm">{label}</p>
-      <p className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{children}</p>
+      <p className="mt-2 text-4xl font-semibold tracking-tight text-strong sm:text-5xl">{children}</p>
       {note && <p className="mt-2 text-sm">{note}</p>}
     </Reveal>
   )
