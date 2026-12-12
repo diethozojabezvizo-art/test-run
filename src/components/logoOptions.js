@@ -1,87 +1,98 @@
 /*
-  Test run only: ten logo ideas built around the word "Magnitude" (size,
-  scale, strength), to pick from. Each is plain SVG markup in a 32 x 32 box.
-  Colours come from the site theme so they work in dark mode too:
-  A = accent blue, W = white on accent, H = heading colour.
+  Test run only: logo ideas for "Magnitude", to pick from. Each is plain
+  SVG markup. Gradient and filter ids start with "lg-" and are unique on the
+  page, because inline SVG ids share one namespace.
 */
-const A = 'var(--c-accent)'
-const W = 'var(--c-on-accent)'
 const H = 'var(--c-head)'
-const tile = `<rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="${A}"/>`
-const disc = `<circle cx="16" cy="16" r="15.5" fill="${A}"/>`
-const line = `fill="none" stroke="${W}" stroke-linecap="round" stroke-linejoin="round"`
+const grad = (id, stops, a = 'x1="0" y1="0" x2="1" y2="1"') =>
+  `<linearGradient id="${id}" ${a}>${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
+const peaks = 'M5.5 24.5 12 11.5l4 6.5 4.5-10.5 6 17z'
+const mOutline = 'M7 24V9h4l5 6.5L21 9h4v15h-3.5v-9L16 21.5 10.5 15v9z'
 
-// Wave whose height grows from left to right.
-const wave = (() => {
-  const amps = [1.2, 2.4, 3.8, 5.2, 6.6, 8.2, 9.8, 11.2]
-  let d = 'M5 16'
-  amps.forEach((a, i) => {
-    const x0 = 5 + i * 2.75
-    d += ` Q${(x0 + 1.375).toFixed(2)} ${i % 2 ? 16 + a : 16 - a} ${(x0 + 2.75).toFixed(2)} 16`
-  })
-  return d
-})()
-
-// Rays of two lengths around a centre, like a burst.
-const rays = Array.from({ length: 12 }, (_, i) => {
-  const t = (i * Math.PI) / 6 - Math.PI / 2
-  const r1 = 5
-  const r2 = i % 2 ? 9.5 : 12.5
-  const p = (r) => `${(16 + r * Math.cos(t)).toFixed(2)} ${(16 + r * Math.sin(t)).toFixed(2)}`
-  return `M${p(r1)} L${p(r2)}`
-}).join(' ')
+// Five bars of different heights, standing on one line (the current logo, reworked).
+const bars = (hs, fill, ops = []) => hs.map((h, i) =>
+  `<rect x="${5.7 + i * 4.5}" y="${25 - h}" width="2.6" height="${h}" rx="1.3" fill="${fill}" opacity="${ops[i] ?? 1}"/>`).join('')
 
 export const LOGO_OPTIONS = [
   {
-    name: 'Ripple',
-    svg: `${disc}<circle cx="16" cy="16" r="2.8" fill="${W}"/>
-      <circle cx="16" cy="16" r="7" ${line} stroke-width="2" opacity="0.8"/>
-      <circle cx="16" cy="16" r="11.4" ${line} stroke-width="1.7" opacity="0.45"/>`,
+    name: 'Current logo, reworked',
+    svg: `<rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="#1f6feb"/>
+      ${bars([12, 6.5, 11, 18, 14.5], '#fff')}`,
   },
   {
-    name: 'Growing wave',
-    svg: `${tile}<path d="${wave}" ${line} stroke-width="2.2"/>`,
+    name: 'Current logo, reworked with gradient',
+    svg: `<defs>${grad('lg-0', ['#2563eb', '#7c3aed'])}</defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-0)"/>
+      ${bars([10, 6, 12, 18, 15], '#fff', [0.75, 0.75, 0.85, 1, 0.9])}`,
   },
   {
-    name: 'Orders of magnitude',
-    svg: `${tile}<rect x="8" y="8" width="16" height="16" rx="2.6" ${line} stroke-width="1.7" opacity="0.5"/>
-      <rect x="8" y="14.5" width="9.5" height="9.5" rx="1.8" ${line} stroke-width="1.7" opacity="0.8"/>
-      <rect x="8" y="19.5" width="4.5" height="4.5" rx="1" fill="${W}"/>`,
+    name: 'Twin peaks',
+    svg: `<defs>${grad('lg-1', ['#2563eb', '#7c3aed'])}</defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-1)"/>
+      <circle cx="9" cy="8.5" r="1.7" fill="#fff" opacity="0.75"/>
+      <path d="${peaks}" fill="#fff" stroke="#fff" stroke-width="0.8" stroke-linejoin="round"/>`,
   },
   {
-    name: 'Vector arrow',
-    svg: `${tile}<circle cx="8.5" cy="23.5" r="2.4" fill="${W}"/>
-      <path d="M10.5 21.5 23.5 8.5M16.2 8.5h7.3v7.3" ${line} stroke-width="2.6"/>`,
+    name: 'Bloom',
+    svg: `<rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="#0b1220"/>
+      <g style="isolation:isolate">
+        <circle cx="20" cy="13" r="8.5" fill="#8b5cf6" style="mix-blend-mode:screen"/>
+        <circle cx="15.5" cy="17" r="6.5" fill="#3b82f6" style="mix-blend-mode:screen"/>
+        <circle cx="11" cy="21" r="4.2" fill="#2dd4bf" style="mix-blend-mode:screen"/>
+      </g>`,
   },
   {
-    name: 'Burst',
-    svg: `${tile}<path d="${rays}" ${line} stroke-width="2"/>
-      <circle cx="16" cy="16" r="2.6" fill="${W}"/>`,
+    name: 'M that takes off',
+    svg: `<defs>${grad('lg-3', ['#14b8a6', '#2563eb', '#7c3aed'], 'gradientUnits="userSpaceOnUse" x1="5" y1="27" x2="27" y2="5"')}</defs>
+      <path d="M6 26V8.5l9 10.5L26.5 5.8M20 5.5h6.6v6.6" fill="none" stroke="url(#lg-3)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
   {
-    name: 'Seismograph',
-    svg: `${tile}<path d="M5 17h4.5l1.2-2.5 1.3 4 1.3-6 2.2 13 2.4-20 1.8 16 1.3-7 1.2 3.5H27" ${line} stroke-width="2"/>`,
+    name: 'Seal',
+    svg: `<defs>${grad('lg-4', ['#1f6feb', '#14b8a6'], 'gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="32" y2="32"')}</defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-4)"/>
+      <circle cx="16" cy="16" r="12.6" fill="none" stroke="#fff" stroke-width="0.8" opacity="0.45"/>
+      <circle cx="16" cy="16" r="10.4" fill="#fff"/>
+      <path d="M10.6 21V11.5l5.4 6.4 5.4-6.4V21" fill="none" stroke="url(#lg-4)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
   {
-    name: 'Rising M',
-    svg: `${tile}<path d="M7.5 24v-9l5.5 5 11.5-12v16" ${line} stroke-width="3"/>`,
+    name: 'Glow ring',
+    svg: `<defs>${grad('lg-5', ['#22d3ee', '#3b82f6', '#a855f7'])}
+        <filter id="lg-5f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="#0b1220"/>
+      <circle cx="16" cy="16" r="9.5" fill="none" stroke="url(#lg-5)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="46 60" transform="rotate(-90 16 16)" filter="url(#lg-5f)" opacity="0.9"/>
+      <circle cx="16" cy="16" r="9.5" fill="none" stroke="url(#lg-5)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="46 60" transform="rotate(-90 16 16)"/>
+      <path d="M12.2 19.8v-7.4l3.8 4.4 3.8-4.4v7.4" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
   {
-    name: 'Magnitude sign |M|',
-    svg: `<rect x="1.25" y="1.25" width="29.5" height="29.5" rx="8.5" fill="none" stroke="${H}" stroke-width="1.8"/>
-      <path d="M7.5 9v14M24.5 9v14" stroke="${H}" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M11.5 22V10.5l4.5 6 4.5-6V22" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    name: 'Solid M with depth',
+    svg: `<defs>${grad('lg-6', ['#0f172a', '#1e3a8a'])}${grad('lg-6b', ['#ffffff', '#bfdbfe'], 'x1="0" y1="0" x2="0" y2="1"')}</defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-6)"/>
+      <path d="${mOutline}" fill="#3b82f6" stroke="#3b82f6" stroke-width="0.6" stroke-linejoin="round" transform="translate(1.6 1.6)"/>
+      <path d="${mOutline}" fill="url(#lg-6b)" stroke="#fff" stroke-width="0.6" stroke-linejoin="round"/>`,
   },
   {
-    name: 'Growing dots',
-    svg: `${tile}<circle cx="7.5" cy="21.2" r="1.8" fill="${W}" opacity="0.55"/>
-      <circle cx="13.5" cy="19.5" r="3.5" fill="${W}" opacity="0.8"/>
-      <circle cx="23" cy="17.2" r="5.8" fill="${W}"/>`,
+    name: 'Bright star',
+    svg: `<defs><radialGradient id="lg-7" cx="0.5" cy="0.5" r="0.7"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#0b1220"/></radialGradient>
+        <filter id="lg-7f" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-7)"/>
+      <path d="M16 5c.8 7.5 3.5 10.2 11 11-7.5.8-10.2 3.5-11 11-.8-7.5-3.5-10.2-11-11 7.5-.8 10.2-3.5 11-11z" fill="#93c5fd" filter="url(#lg-7f)"/>
+      <path d="M16 5c.8 7.5 3.5 10.2 11 11-7.5.8-10.2 3.5-11 11-.8-7.5-3.5-10.2-11-11 7.5-.8 10.2-3.5 11-11z" fill="#fff"/>
+      <circle cx="24.5" cy="7.5" r="1" fill="#fff" opacity="0.8"/>
+      <circle cx="8" cy="24.5" r="0.7" fill="#fff" opacity="0.6"/>`,
   },
   {
-    name: 'Magnifier',
-    svg: `${tile}<circle cx="14" cy="14" r="6.5" ${line} stroke-width="2.6"/>
-      <path d="M19 19l5.5 5.5" ${line} stroke-width="3.2"/>
-      <path d="M14 11v6M11 14h6" ${line} stroke-width="2"/>`,
+    name: 'Overlapping peaks',
+    svg: `<g stroke-linejoin="round" stroke-width="2">
+        <path d="M4.5 25.5 11.5 7l7 18.5z" fill="#2563eb" stroke="#2563eb" opacity="0.92"/>
+        <path d="M13.5 25.5 20.5 7l7 18.5z" fill="#8b5cf6" stroke="#8b5cf6" opacity="0.82"/>
+      </g>`,
+  },
+  {
+    name: 'Mark with name',
+    vb: '0 0 104 32',
+    svg: `<defs>${grad('lg-10', ['#2563eb', '#7c3aed'])}</defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-10)"/>
+      <path d="${peaks}" fill="#fff" stroke="#fff" stroke-width="0.8" stroke-linejoin="round"/>
+      <text x="37" y="21" font-size="14.5" font-weight="650" letter-spacing="-0.3" fill="${H}" style="font-family:inherit">magnitude</text>`,
   },
 ]
