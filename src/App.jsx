@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { AnimatePresence, LazyMotion, domMax, m } from 'framer-motion'
 import { useMotionTokens } from './components/motion.js'
 import { FAQ } from './faq.js'
+import Logo from './components/Logo.jsx'
 import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
 import PrepaymentTool from './tools/PrepaymentTool.jsx'
@@ -136,9 +137,11 @@ function Faq() {
   return (
     <section aria-labelledby="faq-title" className="mt-24 sm:mt-32">
       <h2 id="faq-title" className="text-xl font-semibold tracking-tight sm:text-2xl">EMI in simple words</h2>
-      <div className="mt-6 border-t border-line">
-        {FAQ.map(({ q, a }) => (
-          <details key={q} className="border-b border-line">
+      <div className="card mt-6 px-5 sm:px-8">
+        {FAQ.map(({ q, a }, i) => (
+          <m.details key={q} className="border-b border-line last:border-b-0"
+            initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 }}>
             <summary className="flex min-h-11 items-center justify-between gap-6 py-4 font-medium">
               {q}
               <svg aria-hidden="true" viewBox="0 0 20 20" className="faq-icon size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -146,7 +149,7 @@ function Faq() {
               </svg>
             </summary>
             <p className="faq-answer max-w-2xl pb-5">{a}</p>
-          </details>
+          </m.details>
         ))}
       </div>
     </section>
@@ -175,9 +178,14 @@ export default function App() {
 
   return (
     <LazyMotion features={domMax} strict>
+    <div className="bg-glow" aria-hidden="true" />
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
       <header className="flex h-20 items-center justify-between">
-        <a href="./" className="text-lg font-semibold tracking-tight text-head">EMI Calculator <span className="font-normal text-body">· test run</span></a>
+        <a href="./" className="group flex items-center gap-2.5 text-head" aria-label="Magnitude, home">
+          <Logo className="size-8 transition-transform duration-300 group-hover:-rotate-6" />
+          <span className="text-lg font-semibold tracking-tight">Magnitude</span>
+          <span className="rounded-full border border-line px-2 py-0.5 text-xs text-body">test run</span>
+        </a>
         <ThemeToggle dark={dark} setDark={setDark} />
       </header>
 
@@ -208,7 +216,7 @@ export default function App() {
         <Faq />
       </main>
 
-      <footer className="pb-10 pt-2 text-sm">
+      <footer className="pb-10 pt-4 text-sm">
         Estimates for planning only. Check final figures with your bank.
       </footer>
     </div>
