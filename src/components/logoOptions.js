@@ -1,6 +1,7 @@
 /*
-  Test run only: eight logo ideas to pick from. Each is plain SVG markup in a
-  32 x 32 box. Colours come from the site theme so they work in dark mode too:
+  Test run only: eight logo ideas built around the word "Magnitude" (size,
+  scale, strength), to pick from. Each is plain SVG markup in a 32 x 32 box.
+  Colours come from the site theme so they work in dark mode too:
   A = accent blue, W = white on accent, H = heading colour.
 */
 const A = 'var(--c-accent)'
@@ -8,64 +9,67 @@ const W = 'var(--c-on-accent)'
 const H = 'var(--c-head)'
 const tile = `<rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="${A}"/>`
 const disc = `<circle cx="16" cy="16" r="15.5" fill="${A}"/>`
+const line = `fill="none" stroke="${W}" stroke-linecap="round" stroke-linejoin="round"`
 
-const keys = [0, 1, 2]
-  .flatMap((r) => [0, 1, 2].map((c) => {
-    const last = r === 2 && c === 2
-    return `<rect x="${10.5 + c * 4}" y="${14.4 + r * 3.9}" width="3" height="2.9" rx="0.9" fill="${A}" opacity="${last ? 1 : 0.4}"/>`
-  }))
-  .join('')
+// Wave whose height grows from left to right.
+const wave = (() => {
+  const amps = [1.2, 2.4, 3.8, 5.2, 6.6, 8.2, 9.8, 11.2]
+  let d = 'M5 16'
+  amps.forEach((a, i) => {
+    const x0 = 5 + i * 2.75
+    d += ` Q${(x0 + 1.375).toFixed(2)} ${i % 2 ? 16 + a : 16 - a} ${(x0 + 2.75).toFixed(2)} 16`
+  })
+  return d
+})()
+
+// Rays of two lengths around a centre, like a burst.
+const rays = Array.from({ length: 12 }, (_, i) => {
+  const t = (i * Math.PI) / 6 - Math.PI / 2
+  const r1 = 5
+  const r2 = i % 2 ? 9.5 : 12.5
+  const p = (r) => `${(16 + r * Math.cos(t)).toFixed(2)} ${(16 + r * Math.sin(t)).toFixed(2)}`
+  return `M${p(r1)} L${p(r2)}`
+}).join(' ')
 
 export const LOGO_OPTIONS = [
   {
-    name: 'Calculator',
-    svg: `${tile}<rect x="8" y="4.8" width="16" height="22.4" rx="3.6" fill="${W}"/>
-      <rect x="10.5" y="7.4" width="11" height="5" rx="1.4" fill="${A}"/>
-      <rect x="16.2" y="9.4" width="3.6" height="1" rx="0.5" fill="${W}"/>
-      ${keys}`,
+    name: 'Ripple',
+    svg: `${disc}<circle cx="16" cy="16" r="2.8" fill="${W}"/>
+      <circle cx="16" cy="16" r="7" ${line} stroke-width="2" opacity="0.8"/>
+      <circle cx="16" cy="16" r="11.4" ${line} stroke-width="1.7" opacity="0.45"/>`,
   },
   {
-    name: 'Monthly calendar',
-    svg: `${tile}<rect x="7" y="8" width="18" height="17.5" rx="3" fill="${W}"/>
-      <path d="M7 13V11a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2z" fill="${A}" opacity="0.35"/>
-      <rect x="10.8" y="5.4" width="2.4" height="5" rx="1.2" fill="${W}" stroke="${A}" stroke-width="1"/>
-      <rect x="18.8" y="5.4" width="2.4" height="5" rx="1.2" fill="${W}" stroke="${A}" stroke-width="1"/>
-      <path d="M12.3 15.4h7.4M12.3 18h7.4M12.3 15.4h2.1a2.6 2.6 0 0 1 0 5.2h-2.1l4.8 3.1" fill="none" stroke="${A}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    name: 'Growing wave',
+    svg: `${tile}<path d="${wave}" ${line} stroke-width="2.2"/>`,
   },
   {
-    name: 'Home with percent',
-    svg: `${tile}<path d="M6.5 15.2 16 7.2l9.5 8V24a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z" fill="${W}" stroke="${W}" stroke-width="1" stroke-linejoin="round"/>
-      <circle cx="13" cy="16.6" r="1.7" fill="${A}"/>
-      <circle cx="19" cy="22.2" r="1.7" fill="${A}"/>
-      <path d="M19.6 15.6 12.4 23.2" stroke="${A}" stroke-width="1.7" stroke-linecap="round"/>`,
+    name: 'Orders of magnitude',
+    svg: `${tile}<rect x="8" y="8" width="16" height="16" rx="2.6" ${line} stroke-width="1.7" opacity="0.5"/>
+      <rect x="8" y="14.5" width="9.5" height="9.5" rx="1.8" ${line} stroke-width="1.7" opacity="0.8"/>
+      <rect x="8" y="19.5" width="4.5" height="4.5" rx="1" fill="${W}"/>`,
   },
   {
-    name: 'Principal and interest',
-    svg: `${tile}<path d="M15 17V9A8 8 0 1 0 23 17z" fill="${W}" opacity="0.6"/>
-      <path d="M16.8 15.2V7.2a8 8 0 0 1 8 8z" fill="${W}"/>`,
+    name: 'Vector arrow',
+    svg: `${tile}<circle cx="8.5" cy="23.5" r="2.4" fill="${W}"/>
+      <path d="M10.5 21.5 23.5 8.5M16.2 8.5h7.3v7.3" ${line} stroke-width="2.6"/>`,
   },
   {
-    name: 'Paid off',
-    svg: `${tile}<path d="M6 7.5h4.5v5h4.5v5h4.5v5H26v2.5H6z" fill="${W}" stroke="${W}" stroke-width="0.6" stroke-linejoin="round"/>
-      <path d="M18.6 10.4l2.5 2.5 4.6-5" fill="none" stroke="${W}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    name: 'Burst',
+    svg: `${tile}<path d="${rays}" ${line} stroke-width="2"/>
+      <circle cx="16" cy="16" r="2.6" fill="${W}"/>`,
   },
   {
-    name: 'Coin that calculates',
-    svg: `${disc}<circle cx="16" cy="16" r="10.6" fill="none" stroke="${W}" stroke-width="1.3" opacity="0.5"/>
-      <circle cx="16" cy="16" r="8.2" fill="${W}"/>
-      <rect x="12" y="12.9" width="8" height="2.2" rx="1.1" fill="${A}"/>
-      <rect x="12" y="16.9" width="8" height="2.2" rx="1.1" fill="${A}"/>`,
+    name: 'Seismograph',
+    svg: `${tile}<path d="M5 17h4.5l1.2-2.5 1.3 4 1.3-6 2.2 13 2.4-20 1.8 16 1.3-7 1.2 3.5H27" ${line} stroke-width="2"/>`,
   },
   {
-    name: 'Affordability meter',
-    svg: `${tile}<path d="M7 21a9 9 0 0 1 18 0" fill="none" stroke="${W}" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      <path d="M7 21a9 9 0 0 1 13.09-8.02" fill="none" stroke="${W}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M16 21l3.1-5.9" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="16" cy="21" r="2.1" fill="${W}"/>`,
+    name: 'Rising M',
+    svg: `${tile}<path d="M7.5 24v-9l5.5 5 11.5-12v16" ${line} stroke-width="3"/>`,
   },
   {
-    name: 'M monogram',
+    name: 'Magnitude sign |M|',
     svg: `<rect x="1.25" y="1.25" width="29.5" height="29.5" rx="8.5" fill="none" stroke="${H}" stroke-width="1.8"/>
-      <path d="M9.5 23V9.5l6.5 8 6.5-8V23" fill="none" stroke="${A}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+      <path d="M7.5 9v14M24.5 9v14" stroke="${H}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M11.5 22V10.5l4.5 6 4.5-6V22" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
 ]
