@@ -20,12 +20,6 @@ export const LOGO_OPTIONS = [
       ${bars([12, 6.5, 11, 18, 14.5], '#fff')}`,
   },
   {
-    name: 'Current logo, reworked with gradient',
-    svg: `<defs>${grad('lg-0', ['#2563eb', '#7c3aed'])}</defs>
-      <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-0)"/>
-      ${bars([10, 6, 12, 18, 15], '#fff', [0.75, 0.75, 0.85, 1, 0.9])}`,
-  },
-  {
     name: 'Twin peaks',
     svg: `<defs>${grad('lg-1', ['#2563eb', '#7c3aed'])}</defs>
       <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lg-1)"/>
