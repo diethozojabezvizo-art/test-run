@@ -121,7 +121,7 @@ export function compareBanter({ diff }) {
   return { key: `cmp-${win}`, lines: [
     `Loan ${win} saves you ${amt}. Loan ${lose} is now trying to look busy.`,
     `${amt}: the price of not reading the fine print.`,
-    `The gap is ${amt}. That's a lot of biryani to leave on the table.`,
+    `Loan ${lose} costs ${amt} more. Same loan, just with a premium subscription you never asked for.`,
   ] }
 }
 
