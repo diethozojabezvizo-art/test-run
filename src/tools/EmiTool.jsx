@@ -44,8 +44,8 @@ export default function EmiTool({ loan, setLoan }) {
   return (
     <>
       <ToolLayout
-        title="EMI calculator"
-        intro="Work out the monthly instalment for a home, car or personal loan."
+        title="Monthly EMI"
+        intro="Work out the monthly instalment for a home, car, personal or education loan."
         inputs={<LoanFields loan={loan} setLoan={setLoan} />}
         results={
           <>

@@ -21,7 +21,7 @@ export default function EducationTool({ edu, setEdu }) {
           <GroupLabel>Course and moratorium</GroupLabel>
           <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" />
           <Field label="Paid out in" value={parts} onChange={set('parts')} min={1} max={edu.courseYears} step={1} kind="count" unit={parts === 1 ? 'part' : 'parts'} hint="one part each year" />
-          <Field label="Grace period after course" value={edu.graceMonths} onChange={set('graceMonths')} min={0} max={24} step={1} kind="months" hint="usually 12 months" />
+          <Field label="Grace period after the course" value={edu.graceMonths} onChange={set('graceMonths')} min={0} max={24} step={1} kind="months" hint="usually 12 months" />
           <Field label="Interest you pay while studying" value={edu.payDuringStudy} onChange={set('payDuringStudy')} min={0} max={100} step={5} kind="percent" hint="the rest is added to the loan" />
           <GroupLabel>Repayment</GroupLabel>
           <Field label="Repay over" value={edu.repayYears} onChange={set('repayYears')} min={1} max={20} step={1} kind="years" />
@@ -48,7 +48,7 @@ export default function EducationTool({ edu, setEdu }) {
             <Row label="Total you pay the bank" value={formatINR(r.totalPaid)} />
           </dl>
           <Reveal className="border-t border-line pt-6">
-            <Field label="Today's value at (inflation / return you'd earn)" value={edu.discountRate} onChange={set('discountRate')} min={0} max={15} step={0.5} kind="percent" />
+            <Field label="Discount rate (inflation or return)" value={edu.discountRate} onChange={set('discountRate')} min={0} max={15} step={0.5} kind="percent" />
             <dl>
               <Row label="Present value of everything you pay" value={formatINR(r.presentValue)} strong />
             </dl>
