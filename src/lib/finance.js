@@ -117,15 +117,20 @@ export const SUBSIDY_CAP = 1000000
 export const TERMS_PER_YEAR = 3
 export const termMonth = (term) => (term - 1) * (12 / TERMS_PER_YEAR) + 1
 
-export function rateForYear(rate, changes, year) {
+// A rate change starts in a given loan month (month 1 = first month of the
+// course). Older entries that give only a year start in that year's first month.
+const changeMonth = (c) => c.month ?? (c.year - 1) * 12 + 1
+export function rateForMonth(rate, changes, month) {
   let r = rate
-  ;[...(changes || [])].sort((a, b) => a.year - b.year).forEach((c) => { if (c.year <= year) r = c.rate })
+  ;[...(changes || [])].sort((a, b) => changeMonth(a) - changeMonth(b)).forEach((c) => { if (changeMonth(c) <= month) r = c.rate })
   return r
 }
+export const rateForYear = (rate, changes, year) => rateForMonth(rate, changes, (year - 1) * 12 + 1)
 
 export function educationLoan({
   rate, rateChanges = [], courseYears, regular = 0, frequency = 'monthly', oneOffs = [],
   fees = [], others = [], payMonthly = 0, payments = [], subsidy = false, repayYears,
+  onRateChange = 'emi', // 'emi': new EMI, same end date. 'tenure': same EMI, loan runs longer.
 }) {
   // fees: one amount per term (line 1 = term 1). others: { month, amount } taken when needed.
   // payments: interest actually paid, one amount per month (line 1 = month 1).
@@ -142,7 +147,7 @@ export function educationLoan({
   const cashInterest = [] // interest actually paid in each loan year
   for (let m = 0; m < moratoriumMonths; m++) {
     const year = Math.floor(m / 12) + 1
-    const yRate = rateForYear(rate, rateChanges, year)
+    const yRate = rateForMonth(rate, rateChanges, m + 1)
     let base = owed // amount owed for the whole month
     if (m < courseMonths && regular > 0) {
       if (fortnightly) { owed += 2 * regular; taken += 2 * regular; base += regular * 1.5 } // 2nd one only half the month
@@ -171,24 +176,29 @@ export function educationLoan({
   const startYear = moratoriumMonths / 12 + 1 // loan year in which EMIs start
   const totalMonths = Math.round(repayYears * 12)
   let balance = startBalance, repayInterest = 0, paidRepay = 0, firstEmi = 0, maxEmi = 0, maxEmiRate = rate
+  let current = 0, currentRate = null, repayMonths = 0, yInterest = 0
   const years = []
   for (let i = 0; i < cashInterest.length; i++) years.push({ year: i + 1, phase: 'study', rate: rateForYear(rate, rateChanges, i + 1), emi: 0, interest: cashInterest[i] || 0 })
-  for (let y = 0; y < repayYears && balance > 0.005; y++) {
-    const loanYear = startYear + y
-    const yRate = rateForYear(rate, rateChanges, loanYear)
-    const monthly = emi(balance, yRate, totalMonths - y * 12)
-    if (y === 0) firstEmi = monthly
-    if (monthly > maxEmi + 0.005) { maxEmi = monthly; maxEmiRate = yRate }
-    let yInterest = 0
-    for (let k = 0; k < 12 && balance > 0.005; k++) {
-      const interest = balance * (yRate / 1200)
-      const p = Math.min(monthly, balance + interest)
-      balance -= p - interest
-      yInterest += interest
-      paidRepay += p
+  // Month by month, so a rate change can start in any month.
+  for (let k = 0; balance > 0.005 && k < totalMonths + 600; k++) {
+    const r = rateForMonth(rate, rateChanges, moratoriumMonths + k + 1)
+    const left = Math.max(12, totalMonths - k)
+    if (k === 0) { current = emi(balance, r, totalMonths); firstEmi = current }
+    else if (r !== currentRate && onRateChange === 'emi') current = emi(balance, r, Math.max(1, totalMonths - k))
+    const interest = balance * (r / 1200)
+    if (current <= interest + 0.01) current = emi(balance, r, left) // the EMI must at least cover the interest
+    currentRate = r
+    if (current > maxEmi + 0.005) { maxEmi = current; maxEmiRate = r }
+    const p = Math.min(current, balance + interest)
+    balance -= p - interest
+    yInterest += interest
+    repayInterest += interest
+    paidRepay += p
+    repayMonths++
+    if (repayMonths % 12 === 0 || balance <= 0.005) {
+      years.push({ year: startYear + Math.floor(k / 12), phase: 'emi', rate: r, emi: current, interest: yInterest, balance: Math.max(balance, 0) })
+      yInterest = 0
     }
-    repayInterest += yInterest
-    years.push({ year: loanYear, phase: 'emi', rate: yRate, emi: monthly, interest: yInterest, balance: Math.max(balance, 0) })
   }
   return {
     courseMonths, moratoriumMonths, startYear, taken,
@@ -196,6 +206,7 @@ export function educationLoan({
     interestDuringStudy: interestStudy, subsidy: subsidyTotal,
     paidDuringStudy: paidInterest, principalPaidDuringStudy: paidPrincipal, addedToLoan: pending,
     startBalance, firstEmi, maxEmi, maxEmiRate, rateChanges: maxEmi > firstEmi + 0.5,
+    repayMonths, plannedMonths: totalMonths,
     repayInterest, totalInterest: interestStudy + repayInterest,
     totalPaid: paidInterest + paidPrincipal + paidRepay, years,
   }

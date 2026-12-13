@@ -40,7 +40,7 @@ test('Indian digit grouping', () => {
   assert.equal(formatINR(123456789), '₹12,34,56,789')
 })
 
-import { educationLoan, rateForYear, tax80E, npv, irr, presentValue, mbaReturn } from './finance.js'
+import { educationLoan, rateForYear, rateForMonth, tax80E, npv, irr, presentValue, mbaReturn } from './finance.js'
 
 const lump = (amount) => [{ month: 1, amount }]
 
@@ -202,4 +202,24 @@ test('education loan: fees one line per term, other amounts by month, varying in
   // interest is ₹4,000 then ₹3,990, so ₹1,010 of the payments cut the loan itself
   assert.ok(Math.abs(d.principalPaidDuringStudy - 1010) < 0.01)
   assert.ok(a.startBalance - d.startBalance >= 9000)
+})
+
+test('education loan: rate changes in any month; keep EMI (loan runs longer) or change EMI (same end date)', () => {
+  const base = { rate: 8, courseYears: 2, fees: [500000, 500000], repayYears: 10 }
+  // March of year 5 = loan month 51
+  assert.equal(rateForMonth(8, [{ month: 51, rate: 9.5 }], 50), 8)
+  assert.equal(rateForMonth(8, [{ month: 51, rate: 9.5 }], 51), 9.5)
+  const flat = educationLoan(base)
+  const emiMode = educationLoan({ ...base, rateChanges: [{ month: 51, rate: 9.5 }], onRateChange: 'emi' })
+  const tenure = educationLoan({ ...base, rateChanges: [{ month: 51, rate: 9.5 }], onRateChange: 'tenure' })
+  assert.equal(flat.repayMonths, 120)
+  assert.equal(emiMode.repayMonths, 120)
+  assert.ok(emiMode.maxEmi > flat.firstEmi)
+  assert.ok(Math.abs(tenure.maxEmi - flat.firstEmi) < 0.01)
+  assert.ok(tenure.repayMonths > 120)
+  assert.ok(tenure.totalInterest > emiMode.totalInterest)
+  assert.ok(tenure.years.at(-1).balance < 1 && emiMode.years.at(-1).balance < 1)
+  // a change during the course counts as simple interest from that month
+  const early = educationLoan({ ...base, rateChanges: [{ month: 7, rate: 10 }] })
+  assert.ok(early.interestDuringStudy > flat.interestDuringStudy)
 })
