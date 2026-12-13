@@ -51,9 +51,14 @@ export default function PrepaymentTool({ loan, setLoan }) {
             min={every === 'month' ? 1000 : 10000} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
           <Field label={every === 'once' ? 'Paid after EMI number' : 'Starting after EMI number'} value={when} onChange={setMonth}
             min={1} max={maxMonth} step={1} kind="months" hint={`after ${formatMonths(when)}`} />
-          <Segmented label="After paying, lower my" value={lower} onChange={setLower}
-            options={[['tenure', 'Loan years'], ['emi', 'Monthly EMI']]} />
-          <p className="pt-2 text-xs">{lowerEmi ? 'Same end date, smaller EMI. Saves less interest.' : 'Same EMI, the loan ends sooner. Saves the most interest.'}</p>
+          <p className="pb-2 pt-2 text-[15px]">What do you want the extra payment to do?</p>
+          <Segmented label="What do you want the extra payment to do?" value={lower} onChange={setLower}
+            options={[['tenure', 'Finish loan sooner'], ['emi', 'Pay less each month']]} />
+          <p className="pt-2 text-sm">
+            {lowerEmi
+              ? <>Same end date, smaller EMI. Your EMI drops from <span className="num">{formatINR(p.emi)}</span> to <span className="num">{formatINR(p.newEmi)}</span>.</>
+              : <>Same EMI, loan ends earlier (saves more interest). It ends in {formatMonths(p.newMonths)} instead of {formatMonths(months)}.</>}
+          </p>
         </>
       }
       results={
