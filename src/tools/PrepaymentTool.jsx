@@ -51,7 +51,6 @@ export default function PrepaymentTool({ loan, setLoan }) {
             min={every === 'month' ? 1000 : 10000} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
           <Field label={every === 'once' ? 'Paid after EMI number' : 'Starting after EMI number'} value={when} onChange={setMonth}
             min={1} max={maxMonth} step={1} kind="months" hint={`after ${formatMonths(when)}`} />
-          <p className="pb-2 pt-2 text-[15px]">What do you want the extra payment to do?</p>
           <Segmented label="What do you want the extra payment to do?" value={lower} onChange={setLower}
             options={[['tenure', 'Finish loan sooner'], ['emi', 'Pay less each month']]} />
           <p className="pt-2 text-sm">
