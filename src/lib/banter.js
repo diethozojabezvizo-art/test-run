@@ -139,7 +139,7 @@ export function eduBanter({ firstEmi, paidDuringStudy, interestDuringStudy }) {
   if (interestDuringStudy > 0 && paidDuringStudy === 0) return { key: 'edu-unpaid', lines: [
     "While you attend class, the interest attends too. It hasn't missed a single day.",
     'The interest has better attendance than anyone in your batch.',
-    'You study, the interest grows. At least one of you is compounding.',
+    'You study, the interest grows. At least one of you is making steady progress.',
   ] }
   return { key: 'edu-paid', lines: [
     'Paying interest while studying? That deserves extra credit.',

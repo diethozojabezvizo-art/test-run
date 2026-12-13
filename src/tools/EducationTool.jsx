@@ -155,7 +155,7 @@ export default function EducationTool({ edu, setEdu }) {
           <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" hint={`EMIs start in year ${r.startYear}`} />
 
           <GroupLabel>Interest you've paid</GroupLabel>
-          {payments.length === 0 && <p className="pt-3 text-xs">Paying some interest while you study? Add what you paid each month. Interest you don't pay is added to the loan when EMIs start.</p>}
+          {payments.length === 0 && <p className="pt-3 text-xs">Paying some interest while you study? Add what you paid each month. Interest you don't pay is added to the loan when EMIs start, and anything above the interest cuts the loan.</p>}
           {payments.map((p, i) => (
             <div key={i} className="flex items-center gap-2 py-1.5">
               <span className="min-w-0 flex-1 text-[15px]">{monthName(i + 1)}</span>
@@ -186,7 +186,8 @@ export default function EducationTool({ edu, setEdu }) {
             <Row label="Loan you take" value={formatINR(r.taken)} />
             <Row label="Interest before EMIs start" value={formatINR(r.interestDuringStudy)} />
             {edu.subsidy && <Row label="Saved by the subsidy" value={formatINR(r.subsidy)} />}
-            {r.paidDuringStudy > 0.5 && <Row label="Interest you paid while studying" value={formatINR(r.paidDuringStudy)} />}
+            {r.paidDuringStudy > 0.5 && <Row label="You paid while studying" value={formatINR(r.paidDuringStudy + r.principalPaidDuringStudy)} />}
+            {r.principalPaidDuringStudy > 0.5 && <Row label="Of that, more than the interest (cuts the loan)" value={formatINR(r.principalPaidDuringStudy)} />}
             <Row label="Loan when EMIs start" value={formatINR(r.startBalance)} strong />
             <Row label="Total interest" value={formatINR(r.totalInterest)} strong />
             <Row label="Total you pay the bank" value={formatINR(r.totalPaid)} />
