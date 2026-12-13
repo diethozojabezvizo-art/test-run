@@ -65,7 +65,7 @@ export default function PrepaymentTool({ loan, setLoan }) {
           <Headline label="Interest saved" note={`by paying ${formatINR(payment)} ${EVERY[every]}, from ${formatMonths(when)} in`}>
             <RollingINR value={p.interestSaved} />
           </Headline>
-          <Banter pick={prepayBanter({ ...p, lowerEmi })} />
+          <Banter pick={prepayBanter({ amount: loan.amount, rate: loan.rate, payment })} />
           {lowerEmi ? (
             <Reveal className="border-t border-line py-6">
               <p className="text-sm">EMI after your extra payments</p>

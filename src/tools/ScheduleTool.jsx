@@ -76,7 +76,7 @@ export default function ScheduleTool({ loan, setLoan }) {
       results={
         <>
           <Headline label="Monthly EMI" note={`${d.rows.length} EMIs, from ${d.rows[0].label} to ${d.last}`}><RollingINR value={s.emi} /></Headline>
-          <Banter pick={scheduleBanter({ amount: loan.amount, interest: s.totalInterest })} />
+          <Banter pick={scheduleBanter({ years: loan.years })} />
           <Reveal>
             <m.button
               type="button"

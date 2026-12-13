@@ -1,182 +1,76 @@
 /*
-  Playful one-liners that react to the numbers on each tool (test run).
-  Each function returns { key, lines }: the key names the situation, and a
-  line is picked at random whenever the situation changes, so repeat visits
-  feel fresh. Tone: cheeky but presentable. Tease the bank and the numbers,
-  never the visitor, and never harsher than the "broke" line.
+  Fixed one-liners tied to input ranges (test run). The same range always shows
+  the same line: nothing is random and nothing changes on a tap.
+  Tone: witty and a little cheeky, in professional language with no slang.
+  Tease the bank and the numbers, never the visitor.
+
+  Ranges
+  - Loan amount: low under ₹10 lakh, medium ₹10 lakh to ₹50 lakh, high above ₹50 lakh.
+  - Interest rate: low under 8%, medium 8% to 12%, high above 12%.
+  - Tenure (Schedule): up to 10 years, 11 to 20 years, 21 to 30 years.
+  - Part payment: none, small under ₹1 lakh, medium ₹1 lakh to ₹5 lakh, large above ₹5 lakh.
 */
-import { formatINR } from './finance.js'
+const LAKH = 100000
 
-export function emiBanter({ amount, rate, years, interest, emi, stepUp }) {
-  if (stepUp) return { key: 'emi-stepup', lines: [
-    'Step-up EMI: a loan that believes in your appraisal more than your manager does.',
-    'Small EMIs now, bigger later. Future you has been volunteered without a meeting.',
-    'An EMI that gets a raise every year. Shame it never shares.',
-  ] }
-  if (amount >= 20000000) return { key: 'emi-huge', lines: [
-    'Is this a loan or a Series A round?',
-    'Somewhere, a bank manager just loosened their tie and opened the good biscuits.',
-    "At this amount, the bank won't send an SMS. It'll send recovery agents. With a bouquet.",
-  ] }
-  if (emi >= 100000) return { key: 'emi-big', lines: [
-    "At this EMI, the bank won't send an SMS. It'll send recovery agents.",
-    'An EMI with this many zeros deserves its own parking spot.',
-    'This EMI earns more per month than most interns. It just never keeps any.',
-  ] }
-  if (interest > amount * 1.5) return { key: 'emi-interest-huge', lines: [
-    'You buy one house. The bank buys a second one. With your money.',
-    "The interest is bigger than the loan. That's not a loan, that's a sequel.",
-    "Congratulations, you've just sponsored your bank manager's next three holidays.",
-  ] }
-  if (interest > amount) return { key: 'emi-interest-big', lines: [
-    "You'll pay more in interest than you borrowed. The bank calls this a relationship.",
-    'Borrow one, return two. Banks call it a loan. Everyone else calls it a magic trick.',
-    'More than half of what you pay is just the bank saying hello. Every month.',
-  ] }
-  if (years >= 25) return { key: 'emi-long', lines: [
-    `${years} years. This loan will outlast your phone, your laptop and three governments.`,
-    'A longer commitment than most marriages. And it never forgets an anniversary.',
-    `By the time this is paid off, "EMI" will be something your kids explain to you.`,
-  ] }
-  if (rate >= 13) return { key: 'emi-rate-high', lines: [
-    `${rate}%? Even credit cards are raising an eyebrow.`,
-    'This rate is so spicy it needs a glass of lassi.',
-    'At this rate, the bank should at least throw in free coffee.',
-  ] }
-  if (rate <= 6.5) return { key: 'emi-rate-low', lines: [
-    `${rate}%? Whoever approved this, send them sweets.`,
-    "A rate this low is so rare, it's basically a Pokémon.",
-    'Somewhere in a bank, a spreadsheet is crying quietly.',
-  ] }
-  if (years <= 3) return { key: 'emi-short', lines: [
-    'Short tenure. The bank barely had time to learn your name.',
-    'Speedrun mode. The interest showed up, looked around and left.',
-    'In and out in a few years. This loan was a guest appearance.',
-  ] }
-  if (emi <= 5000) return { key: 'emi-tiny', lines: [
-    'This EMI costs less than one weekend of "just one more round".',
-    "Your EMI is so small, your bank app might mistake it for a typo.",
-    'An EMI smaller than your food delivery bill. Choose your battles.',
-  ] }
-  if (interest < amount * 0.3) return { key: 'emi-interest-low', lines: [
-    'The bank asked for a slice and you handed it a crumb.',
-    'Interest this low? The bank is calling it a "learning experience".',
-    'You keep most of the pie. The bank gets the box it came in.',
-  ] }
-  return { key: 'emi-default', lines: [
-    'Perfectly reasonable numbers. Almost suspiciously responsible.',
-    'Every EMI paid is one more brick that the bank has to give back.',
-    'A sensible loan. Your future self just gave you five stars.',
-  ] }
+export const amountBand = (amount) => (amount < 10 * LAKH ? 'low' : amount <= 50 * LAKH ? 'medium' : 'high')
+export const rateBand = (rate) => (rate < 8 ? 'low' : rate <= 12 ? 'medium' : 'high')
+export const tenureBand = (years) => (years <= 10 ? 'short' : years <= 20 ? 'medium' : 'long')
+export const prepayBand = (amount) => (!(amount > 0) ? 'none' : amount < LAKH ? 'small' : amount <= 5 * LAKH ? 'medium' : 'large')
+
+const AMOUNT = {
+  low: 'A modest loan. The bank barely had time to learn your name.',
+  medium: 'A sensible loan. Your future self has already left a five-star review.',
+  high: 'Somewhere, a bank manager just loosened their tie and opened the good biscuits.',
+}
+const RATE = {
+  low: 'A rate this low is so rare, the bank may quietly ask for it back.',
+  medium: 'A fair rate. The bank is pleased, though not quite open-the-champagne pleased.',
+  high: "At this rate, you are not just borrowing money. You are funding the bank's annual party.",
+}
+const TENURE = {
+  short: 'A short tenure. The interest arrived, looked around and left early.',
+  medium: 'The first rows are mostly interest. That is not an error, that is banking.',
+  long: 'A longer commitment than most marriages, and it never forgets an anniversary.',
+}
+const PREPAY = {
+  none: 'No part payment yet. The bank is resting comfortably.',
+  small: 'A small part payment, but the bank noticed. Every rupee counts.',
+  medium: "A solid part payment. The bank's interest income just took a noticeable hit.",
+  large: 'A part payment this size deserves a slow-motion replay. The bank will not be watching.',
 }
 
-export function scheduleBanter({ amount, interest }) {
-  if (interest > amount) return { key: 'sched-heavy', lines: [
-    "The early years are mostly interest. The principal is waiting in the lobby.",
-    'Scroll to year one and watch the bank eat first. Then scroll to the end for dessert.',
-    'Fun game: find the year when your money finally starts paying for your house.',
-  ] }
-  return { key: 'sched', lines: [
-    'Every month of your loan, laid out. Like a horror film where you know the ending is happy.',
-    'Download the Excel, add a chart, and suddenly you are a financial analyst.',
-    "The first rows are mostly interest. That's not a bug, that's banking.",
-  ] }
+// EMI tab: one line for the loan amount, one for the rate. An EMI of ₹1 lakh
+// or more gets the recovery-agents line in place of the amount line.
+export function emiBanter({ amount, rate, emi }) {
+  const first = emi >= LAKH ? "At this EMI, the bank won't send you an SMS reminder. It will send recovery agents." : AMOUNT[amountBand(amount)]
+  return [first, RATE[rateBand(rate)]]
 }
 
-export function prepayBanter({ monthsSaved, interestSaved, lowerEmi }) {
-  if (lowerEmi && interestSaved > 1) return { key: 'pre-emi', lines: [
-    'Smaller EMI, same end date. The loan just went on a diet.',
-    'Lighter EMI every month. Your salary can breathe a little.',
-    'The bank still gets its years. It just gets less of your money in each of them.',
-  ] }
-  if (monthsSaved >= 60) return { key: 'pre-huge', lines: [
-    `${monthsSaved} EMIs, gone. Somewhere, a bank's quarterly target just flinched.`,
-    'Years off the loan in one move. That was a plot twist the bank did not see coming.',
-    'This part payment deserves its own slow-motion replay.',
-  ] }
-  if (interestSaved >= 500000) return { key: 'pre-rich', lines: [
-    'You just saved enough to buy a second-hand car. In cash. From the bank.',
-    'That much interest saved? The bank just cancelled its office party.',
-    "That's not savings, that's a refund the bank never wanted to give.",
-  ] }
-  if (monthsSaved >= 12) return { key: 'pre-year', lines: [
-    'A whole year of EMIs, deleted. Ctrl+Z for debt.',
-    'Twelve fewer reminder SMSes. Your phone thanks you.',
-    'Future you just found an extra year. No time machine needed.',
-  ] }
-  if (monthsSaved > 0) return { key: 'pre-small', lines: [
-    'Small part payment, big energy.',
-    'The loan felt a tiny poke. It will remember this.',
-    "A few EMIs fewer. It's not much, but it's honest work.",
-  ] }
-  return { key: 'pre-none', lines: [
-    'No part payment yet. The bank is putting its feet up.',
-    'Add a part payment and watch the calendar pages fly. Go on, it is fun.',
-  ] }
-}
+export const scheduleBanter = ({ years }) => [TENURE[tenureBand(years)]]
+
+export const prepayBanter = ({ amount, rate, payment }) => [AMOUNT[amountBand(amount)], RATE[rateBand(rate)], PREPAY[prepayBand(payment)]]
 
 export function compareBanter({ diff }) {
-  const amt = formatINR(Math.abs(diff))
-  if (diff === 0) return { key: 'cmp-tie', lines: [
-    'Identical twins. Pick the bank with the better coffee.',
-    'A perfect tie. Choose the one whose app crashes less.',
-  ] }
-  const win = diff > 0 ? 'A' : 'B'
+  if (Math.abs(diff) < 1) return ['Identical loans. Choose the bank with the better customer service.']
   const lose = diff > 0 ? 'B' : 'A'
-  return { key: `cmp-${win}`, lines: [
-    `Loan ${win} saves you ${amt}. Loan ${lose} is now trying to look busy.`,
-    `${amt}: the price of not reading the fine print.`,
-    `Loan ${lose} costs ${amt} more. Same loan, just with a premium subscription you never asked for.`,
-  ] }
+  return [`Loan ${lose} costs more: the same loan, with a premium subscription nobody asked for.`]
 }
 
 export function eduBanter({ firstEmi, paidDuringStudy, interestDuringStudy }) {
-  if (firstEmi >= 50000) return { key: 'edu-big', lines: [
-    'That EMI needs a strong placement. Maybe update LinkedIn tonight.',
-    'This EMI just became your most motivating professor.',
-    'Big EMI ahead. Suddenly that 9 am class feels important.',
-  ] }
-  if (interestDuringStudy > 0 && paidDuringStudy === 0) return { key: 'edu-unpaid', lines: [
-    "While you attend class, the interest attends too. It hasn't missed a single day.",
-    'The interest has better attendance than anyone in your batch.',
-    'You study, the interest grows. At least one of you is making steady progress.',
-  ] }
-  return { key: 'edu-paid', lines: [
-    'Paying interest while studying? That deserves extra credit.',
-    'Topper behaviour: paying interest before the first salary.',
-    'Future you owes present you a very good coffee.',
-  ] }
+  if (firstEmi >= 50000) return ['That EMI calls for a strong placement. Updating the CV tonight would be wise.']
+  if (interestDuringStudy > 0 && paidDuringStudy === 0) return ['The interest has better attendance than anyone in your batch.']
+  return ['Paying interest while still studying deserves extra credit.']
 }
 
 export function taxBanter({ total }) {
-  if (total < 1) return { key: 'tax-none', lines: [
-    'No salary yet, so no tax to save. The taxman can wait for your placement.',
-    'Nothing saved here yet. Section 80E needs a salary to work its magic.',
-  ] }
-  if (total >= 300000) return { key: 'tax-big', lines: [
-    'Section 80E: the one chapter of the tax law that actually likes you.',
-  ] }
-  return { key: 'tax-small', lines: [
-    "Not a huge saving, but the taxman blinked first. We'll take it.",
-    'Free money from the tax department. Read that again slowly.',
-  ] }
+  if (total < 1) return ['No salary yet, so no tax to save. The taxman will have to wait for placements.']
+  if (total >= 3 * LAKH) return ['Section 80E: the one chapter of tax law that is genuinely on your side.']
+  return ['A modest saving, but the taxman blinked first.']
 }
 
 export function roiBanter({ irr, payback }) {
-  if (irr === null || irr < 0) return { key: 'roi-neg', lines: [
-    'On these numbers the degree is more passion project than investment. Try a higher salary.',
-    'The maths is unimpressed. Bump the expected salary and give it another chance.',
-  ] }
-  if (irr >= 20) return { key: 'roi-great', lines: [
-    'A return like this would make a stock trader quit and enrol.',
-    'Your degree just outperformed most mutual funds. Put that on the CV.',
-  ] }
-  if (payback !== null && payback <= 3) return { key: 'roi-fast', lines: [
-    'Pays for itself in a few years. Your relatives can stop asking now.',
-    'Quick payback. The degree is pulling its weight, and then some.',
-  ] }
-  return { key: 'roi-ok', lines: [
-    'A solid return. Education remains the one investment that never asks for a demat account.',
-    'Not flashy, but it pays off. Like the quiet topper of investments.',
-  ] }
+  if (irr === null || irr < 0) return ['On these numbers, the degree is more passion project than investment.']
+  if (irr >= 20) return ['This degree outperforms most mutual funds. That belongs on the CV.']
+  if (payback !== null && payback <= 3) return ['It pays for itself within a few years. Relatives may now stop asking.']
+  return ['A solid return, and education never asks for a demat account.']
 }

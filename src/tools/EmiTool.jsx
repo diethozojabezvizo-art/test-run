@@ -103,7 +103,7 @@ export default function EmiTool({ loan, setLoan }) {
             note={stepUp ? `rises ${growth}% a year · a flat EMI would be ${formatINR(flat.emi)}` : null}>
             <RollingINR value={monthly} />
           </Headline>
-          <Banter pick={emiBanter({ amount: loan.amount, rate: loan.rate, years: loan.years, interest, emi: monthly, stepUp })} />
+          <Banter pick={emiBanter({ amount: loan.amount, rate: loan.rate, emi: monthly })} />
           <Reveal className="flex items-center gap-6 border-t border-line py-6 sm:gap-8">
             <LoanRing principal={shown.principal} interest={shown.interest} />
             <dl className="min-w-0 flex-1 space-y-4">
