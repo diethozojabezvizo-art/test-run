@@ -2,73 +2,63 @@ import { useState } from 'react'
 import Banter from '../components/Banter.jsx'
 import { roiBanter } from '../lib/banter.js'
 import { educationLoan, mbaReturn, formatINR } from '../lib/finance.js'
-import { Field, GroupLabel, Headline, Reveal, Row, ToolLayout } from '../components/ui.jsx'
+import { Field, Headline, Reveal, Row, ToolLayout } from '../components/ui.jsx'
 import { YearBars } from '../components/visuals.jsx'
-
-const yrs = (x) => (x === null ? 'Not within this period' : `${x.toFixed(1)} years after the course`)
 
 // Nifty 50 Total Return index, yearly average since 1995 (NSE Indices, Nifty 50 white paper, Feb 2026).
 const MARKET_AVERAGE = 12.7
+const YEARS_COUNTED = 10 // years of work after the course that we count
+const PAY_RISE = 8 // % a year, the same for both salaries
 
 export default function RoiTool({ edu }) {
   const loan = educationLoan(edu)
-  const [ownMoney, setOwnMoney] = useState(0)
-  const [oldSalary, setOldSalary] = useState(600000)
+  const [cost, setCost] = useState(() => Math.round(loan.taken / 10000) * 10000)
+  const [oldSalary, setOldSalary] = useState(0)
   const [newSalary, setNewSalary] = useState(2000000)
-  const [oldGrowth, setOldGrowth] = useState(8)
-  const [newGrowth, setNewGrowth] = useState(10)
-  const [horizon, setHorizon] = useState(10)
-  const [market, setMarket] = useState(MARKET_AVERAGE)
   const courseYears = edu.courseYears
-  const cost = loan.taken + ownMoney
-  const r = mbaReturn({ cost, courseYears, oldSalary, newSalary, oldGrowth, newGrowth, horizon, marketReturn: market })
+  const r = mbaReturn({
+    cost, courseYears, oldSalary, newSalary,
+    oldGrowth: PAY_RISE, newGrowth: PAY_RISE, horizon: YEARS_COUNTED, marketReturn: MARKET_AVERAGE,
+  })
   const gains = r.flows.slice(courseYears).map((f) => Math.max(f, 0))
+  const beats = r.irr !== null && r.irr > MARKET_AVERAGE
 
   return (
     <ToolLayout
-      title="Return on your degree (ROI)"
-      intro="Is the course worth it? Counts what the course costs and the salary you give up while studying, against the higher salary after it, and compares that with simply investing the money."
+      title="Is the course worth it? (ROI)"
+      intro="Three numbers tell you how many years of your new salary it takes to earn back what the course cost."
       inputs={
         <>
-          <GroupLabel>Cost</GroupLabel>
-          <dl className="pt-2">
-            <Row label="Loan money you take out" value={formatINR(loan.taken)} />
-            <Row label="Course length" value={`${courseYears} ${courseYears === 1 ? 'year' : 'years'}`} />
-          </dl>
-          <p className="pt-2 text-xs">From the Education loan tab. Change them there.</p>
-          <Field label="Your own money on top (fees + living)" value={ownMoney} onChange={setOwnMoney} min={0} max={10000000} step={50000} kind="money" hint="₹0 if the loan covers it all" />
-          <Field label="Salary you give up (per year)" value={oldSalary} onChange={setOldSalary} min={0} max={5000000} step={50000} kind="money" hint="0 if you're a fresher" />
-          <GroupLabel>After the course</GroupLabel>
-          <Field label="Expected salary (per year)" value={newSalary} onChange={setNewSalary} min={100000} max={10000000} step={50000} kind="money" />
-          <Field label="Old salary growth" value={oldGrowth} onChange={setOldGrowth} min={0} max={20} step={0.5} kind="percent" />
-          <Field label="New salary growth" value={newGrowth} onChange={setNewGrowth} min={0} max={25} step={0.5} kind="percent" />
-          <Field label="Years counted after the course" value={horizon} onChange={setHorizon} min={3} max={30} step={1} kind="years" />
-          <GroupLabel>The other option</GroupLabel>
-          <Field label="What your money could earn if invested instead" value={market} onChange={setMarket} min={0} max={20} step={0.1} kind="percent" hint={`Nifty 50 avg: ${MARKET_AVERAGE}%`} />
-          <p className="text-xs">{MARKET_AVERAGE}% a year is the Nifty 50's average return, dividends included, since 1995. Past returns are no promise.</p>
+          <Field label="Total course cost (fees + living)" value={cost} onChange={setCost} min={100000} max={10000000} step={50000} kind="money" hint="all of it, loan or not" />
+          <Field label="Your salary before the course (per year)" value={oldSalary} onChange={setOldSalary} min={0} max={5000000} step={50000} kind="money" hint="₹0 if you're a fresher" />
+          <Field label="Salary you expect after the course (per year)" value={newSalary} onChange={setNewSalary} min={100000} max={10000000} step={50000} kind="money" />
+          <p className="pt-2 text-xs">
+            Course length ({courseYears} {courseYears === 1 ? 'year' : 'years'}) comes from the Education loan tab. We assume both salaries rise {PAY_RISE}% a year and count {YEARS_COUNTED} years after the course.
+            {oldSalary > 0 && ' The salary you stop earning while you study counts as part of the cost.'}
+          </p>
         </>
       }
       results={
         <>
-          <Headline label="Return per year (IRR)" note={`over ${horizon} years after the course`}>
-            <span className="num">{r.irr === null ? '—' : `${r.irr.toFixed(1)}%`}</span>
+          <Headline label="The course pays for itself in" note="after you finish, from the extra salary">
+            <span className="num">{r.payback === null ? `Over ${YEARS_COUNTED} years` : `${r.payback.toFixed(1)} years`}</span>
           </Headline>
           <Banter pick={roiBanter(r)} />
           <Reveal className="border-t border-line py-6">
             <YearBars values={gains} label="Year" />
-            <p className="mt-2 text-xs">Extra salary each year compared with not doing the course.</p>
+            <p className="mt-2 text-xs">Extra salary in each year after the course, compared with not doing it.</p>
           </Reveal>
           <dl>
-            <Row label="Total investment (course cost + salary given up)" value={formatINR(r.invested)} />
-            <Row label={`Gain over investing at ${market}% (NPV)`} value={formatINR(r.npv)} strong />
-            <Row label="Pays for itself" value={yrs(r.payback)} strong />
-            <Row label="Total extra earnings minus cost" value={formatINR(r.totalGain)} />
+            <Row label="What the course really costs you" value={formatINR(r.invested)} />
+            <Row label={`Extra you earn in ${YEARS_COUNTED} years, after paying it back`} value={formatINR(r.totalGain)} strong />
+            <Row label="Yearly return on the course" value={r.irr === null ? '—' : `${r.irr.toFixed(1)}%`} strong />
+            <Row label="Yearly return of the stock market (Nifty 50)" value={`${MARKET_AVERAGE}%`} />
           </dl>
           <p className="mt-3 text-xs">
-            {r.irr !== null && r.irr > market
-              ? `The degree's ${r.irr.toFixed(1)}% a year beats the ${market}% the money could earn in the market.`
-              : `On these numbers, investing the money at ${market}% would do better than the degree.`}
-            {' '}Before tax; salaries are estimates. Loan interest is on the Education loan tab.
+            {beats
+              ? `The course earns ${r.irr.toFixed(1)}% a year, more than the ${MARKET_AVERAGE}% the same money has earned in the Nifty 50 on average since 1995.`
+              : `On these numbers, putting the money in the Nifty 50 (${MARKET_AVERAGE}% a year on average since 1995) would earn more.`}
+            {' '}Before tax. Loan interest is on the Education loan tab. Past market returns are no promise.
           </p>
         </>
       }

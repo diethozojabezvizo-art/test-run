@@ -8,8 +8,6 @@ import EmiTool from './tools/EmiTool.jsx'
 import ScheduleTool from './tools/ScheduleTool.jsx'
 import PrepaymentTool from './tools/PrepaymentTool.jsx'
 import CompareTool from './tools/CompareTool.jsx'
-import AffordabilityTool from './tools/AffordabilityTool.jsx'
-import RateChangeTool from './tools/RateChangeTool.jsx'
 import EducationTool from './tools/EducationTool.jsx'
 import RoiTool from './tools/RoiTool.jsx'
 
@@ -18,8 +16,6 @@ const TOOLS = [
   { id: 'schedule', label: 'Schedule', Component: ScheduleTool },
   { id: 'prepayment', label: 'Prepayment', Component: PrepaymentTool },
   { id: 'compare', label: 'Compare', Component: CompareTool },
-  { id: 'afford', label: 'Affordability', Component: AffordabilityTool },
-  { id: 'rate', label: 'Rate change', Component: RateChangeTool },
   { id: 'education', label: 'Education loan', Component: EducationTool },
   { id: 'roi', label: 'ROI', Component: RoiTool },
 ]
@@ -52,8 +48,16 @@ function useTheme() {
   return [dark, setDark]
 }
 
-// Old links: Tax saving now lives on the Education loan tab; Invest or prepay is gone.
-const MOVED = { tax: 'education', invest: 'emi' }
+// Old links: Tax saving lives on the Education loan tab; the salary check is on
+// the EMI tab; Invest or prepay and Rate change are gone.
+const MOVED = { tax: 'education', invest: 'emi', afford: 'emi', rate: 'emi' }
+
+// A shared link (?amount=…&rate=…&years=…) opens with those loan numbers.
+const initialLoan = () => {
+  const q = new URLSearchParams(location.search)
+  const num = (k, min, max, d) => { const v = Number(q.get(k)); return q.has(k) && v >= min && v <= max ? v : d }
+  return { amount: num('amount', 100000, 50000000, 2500000), rate: num('rate', 1, 20, 8.1), years: Math.round(num('years', 1, 30, 24)) }
+}
 
 const initialTab = () => {
   const hash = location.hash.slice(1)
@@ -75,7 +79,7 @@ function Tabs({ active, onChange }) {
   }
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
-      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:px-0">
       {TOOLS.map((tool) => {
         const selected = tool.id === active
         return (
@@ -160,7 +164,7 @@ function Faq() {
 export default function App() {
   const [dark, setDark] = useTheme()
   const [tab, setTab] = useState(initialTab)
-  const [loan, setLoan] = useState({ amount: 2500000, rate: 8.1, years: 24 })
+  const [loan, setLoan] = useState(initialLoan)
   const [edu, setEdu] = useState({
     courseYears: 2, frequency: 'monthly', regular: 20000,
     oneOffs: [{ month: 1, amount: 1070000 }, { month: 13, amount: 1070000 }],
@@ -170,7 +174,7 @@ export default function App() {
 
   const select = (id) => {
     setTab(id)
-    history.replaceState(null, '', id === 'emi' ? location.pathname : `#${id}`)
+    history.replaceState(null, '', `${location.pathname}${location.search}${id === 'emi' ? '' : `#${id}`}`)
   }
 
   useEffect(() => {

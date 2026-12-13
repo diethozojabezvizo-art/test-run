@@ -83,7 +83,12 @@ export function scheduleBanter({ amount, interest }) {
   ] }
 }
 
-export function prepayBanter({ monthsSaved, interestSaved }) {
+export function prepayBanter({ monthsSaved, interestSaved, lowerEmi }) {
+  if (lowerEmi && interestSaved > 1) return { key: 'pre-emi', lines: [
+    'Smaller EMI, same end date. The loan just went on a diet.',
+    'Lighter EMI every month. Your salary can breathe a little.',
+    'The bank still gets its years. It just gets less of your money in each of them.',
+  ] }
   if (monthsSaved >= 60) return { key: 'pre-huge', lines: [
     `${monthsSaved} EMIs, gone. Somewhere, a bank's quarterly target just flinched.`,
     'Years off the loan in one move. That was a plot twist the bank did not see coming.',
@@ -122,51 +127,6 @@ export function compareBanter({ diff }) {
     `Loan ${win} saves you ${amt}. Loan ${lose} is now trying to look busy.`,
     `${amt}: the price of not reading the fine print.`,
     `Loan ${lose} costs ${amt} more. Same loan, just with a premium subscription you never asked for.`,
-  ] }
-}
-
-export function affordBanter({ budget, maxLoan, share }) {
-  if (budget <= 0) return { key: 'aff-none', lines: [
-    "This kind of loan isn't for broke people. Good news: broke is just a phase.",
-    'Your existing EMIs have already eaten the whole thali. Nothing left for a new plate.',
-    "The bank ran the numbers and politely changed the topic to the weather.",
-  ] }
-  if (share >= 50) return { key: 'aff-bold', lines: [
-    "This loan has expensive taste. Your salary is on a strict diet.",
-    'Half your salary on EMIs? Your weekends have filed a complaint.',
-    'At this share, your salary will just wave at you on its way to the bank.',
-  ] }
-  if (maxLoan < 500000) return { key: 'aff-small', lines: [
-    'Big dreams, compact budget. The bank suggests a very nice scooter.',
-    "Rome wasn't built in a day, and it definitely wasn't financed on this salary.",
-    'A modest loan for now. A good appraisal would upgrade this to a sedan.',
-  ] }
-  if (maxLoan >= 10000000) return { key: 'aff-crore', lines: [
-    'Crore-level loans are not for broke people. And look at you, not broke.',
-    "The bank would happily lend you a crore. Notice they said 'happily'.",
-    'With a budget like this, the bank will remember your birthday.',
-  ] }
-  return { key: 'aff-ok', lines: [
-    'Borrowing within your means. Your parents would be proud. Mildly shocked, but proud.',
-    'This is the safe number. Your sleep cycle approves.',
-    'Comfortable EMI, comfortable life. Leave room for samosas.',
-  ] }
-}
-
-export function rateBanter({ change }) {
-  if (change > 0.001) return { key: 'rate-up', lines: [
-    "Rates went up. Your EMI just signed up for a gym it didn't ask for.",
-    'The bank raised the rate and called it "market conditions". Classic.',
-    'Higher rate, heavier EMI. Time to make a part payment and fight back.',
-  ] }
-  if (change < -0.001) return { key: 'rate-down', lines: [
-    'Rates dropped! Call your bank before it "forgets" to pass it on.',
-    'Your EMI went on a diet and actually stuck to it.',
-    'Lower rate, lighter EMI. Good news from a bank. Screenshot it.',
-  ] }
-  return { key: 'rate-same', lines: [
-    'No change. Your EMI is taking a nap. Drag the slider and wake it up.',
-    'Same rate, same EMI. Banking at its most exciting.',
   ] }
 }
 

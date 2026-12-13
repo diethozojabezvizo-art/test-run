@@ -234,34 +234,6 @@ export function IncomeBar({ salary, existing, newEmi, share }) {
   )
 }
 
-/* Rate change: a centre-zero beam that leans right when the EMI rises and left when it falls. */
-export function ChangeBeam({ pct }) {
-  const t = useMotionTokens()
-  const RANGE = 20 // ±20% fills each half
-  const amount = clamp(Math.abs(pct) / RANGE, 0, 1)
-  return (
-    <div aria-hidden="true">
-      <div className="relative h-3 rounded-full bg-line">
-        <m.div className="absolute inset-y-0 left-1/2 w-1/2 origin-left rounded-r-full bg-accent" initial={false}
-          animate={{ scaleX: pct > 0 ? amount : 0 }} transition={t.soft} />
-        <m.div className="absolute inset-y-0 right-1/2 w-1/2 origin-right rounded-l-full bg-accent" initial={false}
-          animate={{ scaleX: pct < 0 ? amount : 0 }} transition={t.soft} />
-        <span className="absolute -inset-y-1.5 left-1/2 -ml-px w-0.5 rounded-full bg-head" />
-      </div>
-      <div className="num mt-2 flex justify-between text-xs">
-        <span>EMI −{RANGE}%</span>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <m.span key={Math.sign(Math.round(pct * 10))} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4, transition: t.exit }} transition={t.enter} className="font-medium">
-            {Math.abs(pct) < 0.05 ? 'No change' : `${pct > 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}% a month`}
-          </m.span>
-        </AnimatePresence>
-        <span>+{RANGE}%</span>
-      </div>
-    </div>
-  )
-}
-
 /* Education loan: a timeline strip — course years with one-off amounts marked, the moratorium year, then EMIs. */
 export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches }) {
   const t = useMotionTokens()

@@ -106,12 +106,12 @@ export default function EducationTool({ edu, setEdu }) {
   return (
     <ToolLayout
       title="Education loan planner"
-      intro="For MBA and other study loans: money taken out as you need it, interest while you study, the moratorium, rate changes and the Section 80E tax saving. The ROI tab uses this same loan."
+      intro="For MBA and other study loans. You take the money out as fees fall due, pay nothing (or just some interest) while you study, and start EMIs a year after the course ends."
       inputs={
         <>
           <GroupLabel>Course</GroupLabel>
           <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" />
-          <p className="text-xs">Moratorium = course + 1 year, so EMIs start in year {r.startYear}. Until then the bank charges simple interest, with no interest on interest.</p>
+          <p className="text-xs">No EMIs during the course and for 1 year after it (the moratorium), so EMIs start in year {r.startYear}. Until then the bank charges simple interest, with no interest on interest.</p>
 
           <GroupLabel>Money you take out</GroupLabel>
           <div className="pt-4">
@@ -119,8 +119,8 @@ export default function EducationTool({ edu, setEdu }) {
               options={[['monthly', 'Every month'], ['fortnightly', 'Every 15 days']]} />
           </div>
           <Field label={edu.frequency === 'fortnightly' ? 'Each time (every 15 days)' : 'Each month'} value={edu.regular} onChange={set('regular')}
-            min={0} max={200000} step={1000} kind="money" hint="during the course" />
-          <p className="pb-2 text-[15px]">One-off amounts (term fees and so on)</p>
+            min={0} max={200000} step={1000} kind="money" hint="₹0 if you take it all as one-offs" />
+          <p className="pb-2 text-[15px]">One-off amounts (term fees, hostel and so on)</p>
           {oneOffs.map((o, i) => (
             <div key={i} className="flex items-center gap-2 py-1.5">
               <select aria-label="Month" className={`${selectCls} min-w-0 flex-1`} value={o.month}
@@ -135,8 +135,8 @@ export default function EducationTool({ edu, setEdu }) {
           <dl className="pt-2"><Row label="Total you take out" value={formatINR(r.taken)} strong /></dl>
 
           <GroupLabel>Interest rate</GroupLabel>
-          <Field label="Rate today (p.a.)" value={edu.rate} onChange={set('rate')} {...LIMITS.rate} kind="percent" hint="floating rate" />
-          {sortedChanges.length === 0 && <p className="text-xs">No changes: the same rate for the whole loan. If RBI moves the rate, add the year it changes.</p>}
+          <Field label="Interest rate today (per year)" value={edu.rate} onChange={set('rate')} {...LIMITS.rate} kind="percent" hint="most are floating" />
+          {sortedChanges.length === 0 && <p className="text-xs">Same rate for the whole loan. If you expect the bank to change it, add the year and the new rate.</p>}
           {changes.map((c, i) => (
             <div key={i} className="flex items-center gap-2 py-1.5">
               <select aria-label="From year" className={`${selectCls} min-w-0 flex-1`} value={c.year}
@@ -153,9 +153,9 @@ export default function EducationTool({ edu, setEdu }) {
 
           <GroupLabel>While you study</GroupLabel>
           <Field label="Interest you pay each month" value={edu.payMonthly} onChange={set('payMonthly')} min={0} max={100000} step={500} kind="money" hint="₹0 if you pay nothing" />
-          <p className="text-xs">Paid until EMIs start. It clears pending interest first; anything extra cuts the loan. What you don't pay is added to the loan when EMIs start.</p>
+          <p className="text-xs">Interest you don't pay now is added to your loan when EMIs start. Paying more than the interest cuts the loan itself.</p>
           <Check checked={edu.subsidy} onChange={set('subsidy')}>
-            3% interest subsidy during the moratorium (PM-Vidyalaxmi: family income up to ₹8 lakh, on up to {formatINR(SUBSIDY_CAP)} of the loan)
+            I get the PM-Vidyalaxmi 3% interest subsidy (family income up to ₹8 lakh; on up to {formatINR(SUBSIDY_CAP)} of the loan, until EMIs start)
           </Check>
 
           <GroupLabel>Repayment</GroupLabel>
@@ -173,13 +173,10 @@ export default function EducationTool({ edu, setEdu }) {
           </Reveal>
           <dl>
             {r.rateChanges && <Row label={`Highest EMI (at ${r.maxEmiRate}%)`} value={formatINR(r.maxEmi)} strong />}
-            <Row label="Interest until EMIs start (simple interest)" value={formatINR(r.interestDuringStudy)} />
-            {edu.subsidy && <Row label="Interest subsidy (not charged to you)" value={formatINR(r.subsidy)} />}
-            <Row label="Interest you pay before EMIs" value={formatINR(r.paidDuringStudy)} />
-            {r.principalPaidDuringStudy > 0.5 && <Row label="Extra that cut the loan" value={formatINR(r.principalPaidDuringStudy)} />}
-            <Row label="Added to your loan when EMIs start" value={formatINR(r.addedToLoan)} />
-            <Row label="Loan balance when EMIs start" value={formatINR(r.startBalance)} strong />
-            <Row label="Interest during EMIs" value={formatINR(r.repayInterest)} />
+            <Row label="Interest before EMIs start" value={formatINR(r.interestDuringStudy)} />
+            {edu.subsidy && <Row label="Saved by the subsidy" value={formatINR(r.subsidy)} />}
+            {r.paidDuringStudy > 0.5 && <Row label="Interest you pay while studying" value={formatINR(r.paidDuringStudy)} />}
+            <Row label="Loan when EMIs start" value={formatINR(r.startBalance)} strong />
             <Row label="Total interest" value={formatINR(r.totalInterest)} strong />
             <Row label="Total you pay the bank" value={formatINR(r.totalPaid)} />
           </dl>
@@ -187,7 +184,7 @@ export default function EducationTool({ edu, setEdu }) {
           {/* Section 80E, worked out from the interest this loan actually charges each year. */}
           <Reveal className="mt-8 border-t border-line pt-8">
             <h3 className="text-lg font-semibold tracking-tight">Tax saving (Section 80E)</h3>
-            <p className="mt-1.5 text-sm">Old tax regime only. All the interest you pay is deductible, with no limit, for 8 years from the year you start paying interest. Uses the interest from this loan, year by year.</p>
+            <p className="mt-1.5 text-sm">Under the old tax regime, all the interest you pay on this loan cuts your taxable income, with no limit, for 8 years.</p>
             <Field label="Your income tax slab" value={slab} onChange={setSlab} min={5} max={30} step={5} kind="percent" hint="4% cess is added" />
             {edu.payMonthly > 0 && (
               <Check checked={incomeWhileStudying} onChange={setIncomeWhileStudying}>I have taxable income while studying</Check>

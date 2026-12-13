@@ -147,3 +147,43 @@ test('step-up EMI: 0% growth equals the flat EMI; growth starts lower and ends h
   assert.ok(Math.abs(s.lastEmi - s.firstEmi * Math.pow(1.05, 23)) < 0.01)
   assert.ok(s.totalInterest > s.flatInterest)
 })
+
+import { prepaymentPlan, trueRate, datedSchedule } from './finance.js'
+
+test('part payment once matches the old one-time prepayment maths', () => {
+  const a = prepaymentEffect(2500000, 8.1, 24, 500000, 36)
+  const b = prepaymentPlan(2500000, 8.1, 24, { amount: 500000, start: 36 })
+  assert.ok(Math.abs(a.interestSaved - b.interestSaved) < 1)
+  assert.equal(a.newMonths, b.newMonths)
+})
+
+test('part payments every year save more than once; lower EMI keeps the end date', () => {
+  const once = prepaymentPlan(2500000, 8.1, 24, { amount: 100000, start: 12 })
+  const yearly = prepaymentPlan(2500000, 8.1, 24, { amount: 100000, start: 12, every: 'year' })
+  const monthly = prepaymentPlan(2500000, 8.1, 24, { amount: 5000, start: 1, every: 'month' })
+  assert.ok(yearly.interestSaved > once.interestSaved && yearly.newMonths < once.newMonths)
+  assert.ok(monthly.interestSaved > 0)
+  const lowerEmi = prepaymentPlan(2500000, 8.1, 24, { amount: 500000, start: 36, lower: 'emi' })
+  assert.equal(lowerEmi.newMonths, 288)
+  assert.ok(lowerEmi.newEmi < lowerEmi.emi)
+  // Keeping the EMI and cutting the tenure saves more interest.
+  const lowerTenure = prepaymentPlan(2500000, 8.1, 24, { amount: 500000, start: 36 })
+  assert.ok(lowerTenure.interestSaved > lowerEmi.interestSaved && lowerEmi.interestSaved > 0)
+})
+
+test('true rate: no fee = stated rate; a fee pushes it up', () => {
+  assert.equal(trueRate(1000000, 10, 60, 0), 10)
+  const t = trueRate(1000000, 10, 60, 20000)
+  assert.ok(t > 10.8 && t < 11)
+})
+
+test('dated schedule: financial-year groups add up and the last EMI date is right', () => {
+  const d = datedSchedule(2500000, 8.1, 24, '2027-01')
+  assert.equal(d.rows.length, 288)
+  assert.equal(d.last, 'Dec 2050')
+  assert.equal(d.byFy[0].fy, 'FY 2026-27')
+  assert.equal(d.byFy[0].emis, 3)
+  assert.equal(d.byFy[1].emis, 12)
+  const p = d.byFy.reduce((s, g) => s + g.principal, 0)
+  assert.ok(Math.abs(p - 2500000) < 1)
+})

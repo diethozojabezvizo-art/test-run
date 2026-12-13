@@ -288,3 +288,79 @@ export function stepUpEmi(principal, annualRate, years, growthPct) {
   const run = stepUpRun(principal, annualRate, years, growthPct, hi)
   return { firstEmi: hi, lastEmi: run.emis.at(-1), emis: run.emis, totalInterest: run.interest, flatEmi: flat, flatInterest: flat * years * 12 - principal }
 }
+
+// ---------- Part payments: once, every year or every month ----------
+// `start` is the EMI number after which the first part payment is made.
+// lower = 'tenure' keeps the EMI and ends the loan sooner (what most banks do);
+// lower = 'emi' keeps the end date and recalculates a smaller EMI after each payment.
+export function prepaymentPlan(principal, annualRate, years, { amount, start, every = 'once', lower = 'tenure' }) {
+  const months = Math.round(years * 12)
+  const r = annualRate / 1200
+  const baseEmi = emi(principal, annualRate, months)
+  const baseInterest = baseEmi * months - principal
+  const paysIn = (m) => m >= start && (every === 'month' || (every === 'year' ? (m - start) % 12 === 0 : m === start))
+  let balance = principal, monthly = baseEmi, interest = 0, prepaid = 0, m = 0
+  while (balance > 0.005 && m < months) {
+    m++
+    const i = balance * r
+    interest += i
+    balance -= Math.min(monthly - i, balance)
+    if (amount > 0 && balance > 0.005 && paysIn(m)) {
+      const extra = Math.min(amount, balance)
+      balance -= extra
+      prepaid += extra
+      if (lower === 'emi' && balance > 0.005) monthly = emi(balance, annualRate, months - m)
+    }
+  }
+  return {
+    emi: baseEmi, newEmi: lower === 'emi' ? monthly : baseEmi,
+    baseInterest, newInterest: interest, interestSaved: baseInterest - interest,
+    newMonths: m, monthsSaved: months - m, totalPrepaid: prepaid,
+  }
+}
+
+// ---------- True cost with fees ----------
+// A processing fee is paid on day one, so you get less money than you repay
+// EMIs on. The true rate is the yearly rate (monthly rate × 12, the way banks
+// quote rates) at which the money you actually receive equals your EMIs.
+export function trueRate(principal, annualRate, months, fee) {
+  const monthly = emi(principal, annualRate, months)
+  const received = principal - fee
+  if (fee <= 0 || received <= 0) return annualRate
+  const pv = (rm) => (rm === 0 ? monthly * months : (monthly * (1 - Math.pow(1 + rm, -months))) / rm)
+  let lo = 0, hi = 1
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2
+    if (pv(mid) > received) lo = mid; else hi = mid
+  }
+  return ((lo + hi) / 2) * 1200
+}
+
+// ---------- Dated schedule ----------
+// `startMonth` is "YYYY-MM", the month of the first EMI. Rows are grouped by
+// Indian financial year (April to March), the way banks issue interest
+// certificates for tax claims.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export function monthLabel(y, m) { return `${MONTHS[m]} ${y}` }
+
+export function datedSchedule(principal, annualRate, years, startMonth) {
+  const [y0, m0] = startMonth.split('-').map(Number)
+  const rows = amortise(principal, annualRate, Math.round(years * 12)).map((row, i) => {
+    const idx = m0 - 1 + i
+    const y = y0 + Math.floor(idx / 12)
+    const m = idx % 12
+    const fy = m >= 3 ? y : y - 1
+    return { ...row, y, m, label: monthLabel(y, m), fy: `FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')}` }
+  })
+  const byFy = []
+  rows.forEach((row) => {
+    let g = byFy.at(-1)
+    if (!g || g.fy !== row.fy) { g = { fy: row.fy, from: row.label, principal: 0, interest: 0, balance: 0, emis: 0 }; byFy.push(g) }
+    g.principal += row.principal
+    g.interest += row.interest
+    g.balance = row.balance
+    g.to = row.label
+    g.emis++
+  })
+  return { rows, byFy, last: rows.at(-1)?.label }
+}
