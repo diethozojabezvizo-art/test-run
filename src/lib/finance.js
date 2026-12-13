@@ -112,6 +112,10 @@ export function formatSooner(saved) {
 //   whenever the rate changes.
 export const SUBSIDY_PCT = 3
 export const SUBSIDY_CAP = 1000000
+// Fees are entered one line per term. We assume 3 terms a year (as at the
+// IIMs), each paid at its start: term 1 in month 1, term 2 in month 5, and so on.
+export const TERMS_PER_YEAR = 3
+export const termMonth = (term) => (term - 1) * (12 / TERMS_PER_YEAR) + 1
 
 export function rateForYear(rate, changes, year) {
   let r = rate
@@ -121,8 +125,15 @@ export function rateForYear(rate, changes, year) {
 
 export function educationLoan({
   rate, rateChanges = [], courseYears, regular = 0, frequency = 'monthly', oneOffs = [],
-  payMonthly = 0, subsidy = false, repayYears,
+  fees = [], others = [], payMonthly = 0, payments = [], subsidy = false, repayYears,
 }) {
+  // fees: one amount per term (line 1 = term 1). others: { month, amount } taken when needed.
+  // payments: interest actually paid, one amount per month (line 1 = month 1).
+  oneOffs = [
+    ...oneOffs,
+    ...fees.slice(0, Math.round(courseYears * TERMS_PER_YEAR)).map((amount, i) => ({ month: termMonth(i + 1), amount })),
+    ...others,
+  ]
   const courseMonths = Math.round(courseYears * 12)
   const moratoriumMonths = courseMonths + 12
   const fortnightly = frequency === 'fortnightly'
@@ -146,7 +157,7 @@ export function educationLoan({
     }
     interestStudy += interest
     pending += interest
-    let pay = payMonthly
+    let pay = payMonthly + (payments[m] || 0)
     const toInterest = Math.min(pay, pending)
     pending -= toInterest
     pay -= toInterest

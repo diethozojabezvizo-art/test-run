@@ -187,3 +187,19 @@ test('dated schedule: financial-year groups add up and the last EMI date is righ
   const p = d.byFy.reduce((s, g) => s + g.principal, 0)
   assert.ok(Math.abs(p - 2500000) < 1)
 })
+
+test('education loan: fees one line per term, other amounts by month, varying interest payments', () => {
+  // 3 terms a year: term fees in months 1 and 5
+  const a = educationLoan({ rate: 12, courseYears: 2, fees: [400000, 600000], repayYears: 10 })
+  const b = educationLoan({ rate: 12, courseYears: 2, oneOffs: [{ month: 1, amount: 400000 }, { month: 5, amount: 600000 }], repayYears: 10 })
+  assert.equal(a.taken, 1000000)
+  assert.ok(Math.abs(a.startBalance - b.startBalance) < 0.01)
+  const c = educationLoan({ rate: 12, courseYears: 2, fees: [400000, 600000], others: [{ month: 8, amount: 80000 }], repayYears: 10 })
+  assert.equal(c.taken, 1080000)
+  // paying ₹5,000 then ₹4,000 interest in months 1 and 2 = ₹9,000 paid, loan smaller at EMI start by that much
+  const d = educationLoan({ rate: 12, courseYears: 2, fees: [400000, 600000], payments: [5000, 4000], repayYears: 10 })
+  assert.ok(Math.abs(d.paidDuringStudy + d.principalPaidDuringStudy - 9000) < 0.01)
+  // interest is ₹4,000 then ₹3,990, so ₹1,010 of the payments cut the loan itself
+  assert.ok(Math.abs(d.principalPaidDuringStudy - 1010) < 0.01)
+  assert.ok(a.startBalance - d.startBalance >= 9000)
+})

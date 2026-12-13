@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import Banter from '../components/Banter.jsx'
 import { eduBanter, taxBanter } from '../lib/banter.js'
-import { educationLoan, rateForYear, tax80E, formatINR, SUBSIDY_CAP } from '../lib/finance.js'
+import { educationLoan, rateForYear, tax80E, formatINR, SUBSIDY_CAP, TERMS_PER_YEAR } from '../lib/finance.js'
 import { Field, GroupLabel, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { LoanTimeline, YearBars } from '../components/visuals.jsx'
 import { LIMITS } from '../lib/limits.js'
@@ -62,19 +62,6 @@ function Check({ checked, onChange, children }) {
   )
 }
 
-function Segmented({ value, onChange, options, label }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg border border-line p-1">
-      {options.map(([v, text]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`min-h-9 flex-1 rounded-md px-3 text-sm font-medium transition-colors duration-150 ${value === v ? 'bg-accent text-on-accent' : 'hover:text-head'}`}>
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 const monthName = (m) => `Month ${m} (year ${Math.ceil(m / 12)})`
 
 export default function EducationTool({ edu, setEdu }) {
@@ -85,8 +72,20 @@ export default function EducationTool({ edu, setEdu }) {
   const t = tax80E(r.years, slab, { incomeWhileStudying })
   const lastYear = r.startYear + edu.repayYears - 1
   const courseMonths = edu.courseYears * 12
+  const maxTerms = edu.courseYears * TERMS_PER_YEAR
 
-  // Rate changes: any number of rows, each "from year N, rate X%".
+  // 1. Fees: one line per term, each with its own slider.
+  const fees = edu.fees
+  const setFee = (i) => (v) => set('fees')(fees.map((f, j) => (j === i ? v : f)))
+  const addFee = () => set('fees')([...fees, fees.at(-1) ?? 400000])
+  // 2. Other amounts taken when needed (laptop, living costs).
+  const others = edu.others
+  const setOther = (i, patch) => set('others')(others.map((o, j) => (j === i ? { ...o, ...patch } : o)))
+  const addOther = () => {
+    const prev = others.at(-1)
+    set('others')([...others, { month: Math.min(courseMonths, prev ? prev.month + 1 : 1), amount: 50000 }])
+  }
+  // 3. Rate changes: any number of rows, each "from year N, rate X%".
   const changes = edu.rateChanges
   const setChange = (i, patch) => set('rateChanges')(changes.map((c, j) => (j === i ? { ...c, ...patch } : c)))
   const addChange = () => {
@@ -94,49 +93,47 @@ export default function EducationTool({ edu, setEdu }) {
     const year = Math.min(lastYear, prev ? prev.year + 1 : 2)
     set('rateChanges')([...changes, { year, rate: rateForYear(edu.rate, changes, year) }])
   }
-  // One-off amounts such as term fees.
-  const oneOffs = edu.oneOffs
-  const setOneOff = (i, patch) => set('oneOffs')(oneOffs.map((o, j) => (j === i ? { ...o, ...patch } : o)))
-  const addOneOff = () => {
-    const prev = oneOffs.at(-1)
-    set('oneOffs')([...oneOffs, { month: Math.min(courseMonths, prev ? prev.month + 6 : 1), amount: 100000 }])
-  }
-  const sortedChanges = [...changes].sort((a, b) => a.year - b.year)
+  // 5. Interest paid: one line per month, the actual amount paid that month.
+  const payments = edu.payments
+  const setPayment = (i) => (v) => set('payments')(payments.map((p, j) => (j === i ? v : p)))
+  const addPayment = () => set('payments')([...payments, payments.at(-1) ?? 5000])
+  const paidSoFar = payments.slice(0, r.moratoriumMonths).reduce((s, p) => s + p, 0)
 
   return (
     <ToolLayout
       title="Education loan planner"
-      intro="For MBA and other study loans. You take the money out as fees fall due, pay nothing (or just some interest) while you study, and start EMIs a year after the course ends."
+      intro="Add your fees and anything else you borrow, as you take it. You pay no EMIs while you study or for 1 year after the course."
       inputs={
         <>
-          <GroupLabel>Course</GroupLabel>
-          <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" />
-          <p className="text-xs">No EMIs during the course and for 1 year after it (the moratorium), so EMIs start in year {r.startYear}. Until then the bank charges simple interest, with no interest on interest.</p>
-
-          <GroupLabel>Money you take out</GroupLabel>
-          <div className="pt-4">
-            <Segmented label="How often you take money out" value={edu.frequency} onChange={set('frequency')}
-              options={[['monthly', 'Every month'], ['fortnightly', 'Every 15 days']]} />
-          </div>
-          <Field label={edu.frequency === 'fortnightly' ? 'Each time (every 15 days)' : 'Each month'} value={edu.regular} onChange={set('regular')}
-            min={0} max={200000} step={1000} kind="money" hint="₹0 if you take it all as one-offs" />
-          <p className="pb-2 text-[15px]">One-off amounts (term fees, hostel and so on)</p>
-          {oneOffs.map((o, i) => (
-            <div key={i} className="flex items-center gap-2 py-1.5">
-              <select aria-label="Month" className={`${selectCls} min-w-0 flex-1`} value={o.month}
-                onChange={(e) => setOneOff(i, { month: Number(e.target.value) })}>
-                {Array.from({ length: Math.max(courseMonths, o.month) }, (_, k) => k + 1).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
-              </select>
-              <NumberBox label="Amount" value={o.amount} onChange={(v) => setOneOff(i, { amount: v })} min={0} max={10000000} className="w-36 shrink-0 sm:w-40" />
-              <RemoveButton label="Remove this amount" onClick={() => set('oneOffs')(oneOffs.filter((_, j) => j !== i))} />
+          <GroupLabel>Fees</GroupLabel>
+          {fees.map((f, i) => (
+            <div key={i}>
+              <Field label={`Term ${i + 1} fee`} value={f} onChange={setFee(i)} min={0} max={5000000} step={10000} kind="money"
+                hint={i >= maxTerms ? 'after the course ends, not counted' : undefined} />
+              {i === fees.length - 1 && fees.length > 1 && (
+                <button type="button" onClick={() => set('fees')(fees.slice(0, -1))} className="-mt-2 min-h-9 text-sm text-body hover:text-head">Remove term {i + 1}</button>
+              )}
             </div>
           ))}
-          <AddButton onClick={addOneOff}>Add a one-off amount</AddButton>
-          <dl className="pt-2"><Row label="Total you take out" value={formatINR(r.taken)} strong /></dl>
+          {fees.length < maxTerms && <AddButton onClick={addFee}>Add next term's fee</AddButton>}
+
+          <GroupLabel>Other loans</GroupLabel>
+          {others.length === 0 && <p className="pt-3 text-xs">Anything else you borrow, like a laptop or living costs. Add each amount when you take it.</p>}
+          {others.map((o, i) => (
+            <div key={i} className="flex items-center gap-2 py-1.5">
+              <select aria-label="When" className={`${selectCls} min-w-0 flex-1`} value={o.month}
+                onChange={(e) => setOther(i, { month: Number(e.target.value) })}>
+                {Array.from({ length: Math.max(courseMonths, o.month) }, (_, k) => k + 1).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+              </select>
+              <NumberBox label="Amount" value={o.amount} onChange={(v) => setOther(i, { amount: v })} min={0} max={10000000} className="w-36 shrink-0 sm:w-40" />
+              <RemoveButton label="Remove this amount" onClick={() => set('others')(others.filter((_, j) => j !== i))} />
+            </div>
+          ))}
+          <AddButton onClick={addOther}>Add an amount</AddButton>
+          <dl className="pt-2"><Row label="Total loan you take" value={formatINR(r.taken)} strong /></dl>
 
           <GroupLabel>Interest rate</GroupLabel>
-          <Field label="Interest rate today (per year)" value={edu.rate} onChange={set('rate')} {...LIMITS.rate} kind="percent" hint="most are floating" />
-          {sortedChanges.length === 0 && <p className="text-xs">Same rate for the whole loan. If you expect the bank to change it, add the year and the new rate.</p>}
+          <Field label="Interest rate (per year)" value={edu.rate} onChange={set('rate')} {...LIMITS.rate} kind="percent" />
           {changes.map((c, i) => (
             <div key={i} className="flex items-center gap-2 py-1.5">
               <select aria-label="From year" className={`${selectCls} min-w-0 flex-1`} value={c.year}
@@ -150,16 +147,29 @@ export default function EducationTool({ edu, setEdu }) {
             </div>
           ))}
           <AddButton onClick={addChange}>Add a rate change</AddButton>
-
-          <GroupLabel>While you study</GroupLabel>
-          <Field label="Interest you pay each month" value={edu.payMonthly} onChange={set('payMonthly')} min={0} max={100000} step={500} kind="money" hint="₹0 if you pay nothing" />
-          <p className="text-xs">Interest you don't pay now is added to your loan when EMIs start. Paying more than the interest cuts the loan itself.</p>
           <Check checked={edu.subsidy} onChange={set('subsidy')}>
-            I get the PM-Vidyalaxmi 3% interest subsidy (family income up to ₹8 lakh; on up to {formatINR(SUBSIDY_CAP)} of the loan, until EMIs start)
+            I get the PM-Vidyalaxmi 3% interest subsidy (until EMIs start, on up to {formatINR(SUBSIDY_CAP)})
           </Check>
 
+          <GroupLabel>Course length</GroupLabel>
+          <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" hint={`EMIs start in year ${r.startYear}`} />
+
+          <GroupLabel>Interest you've paid</GroupLabel>
+          {payments.length === 0 && <p className="pt-3 text-xs">Paying some interest while you study? Add what you paid each month. Interest you don't pay is added to the loan when EMIs start.</p>}
+          {payments.map((p, i) => (
+            <div key={i} className="flex items-center gap-2 py-1.5">
+              <span className="min-w-0 flex-1 text-[15px]">{monthName(i + 1)}</span>
+              <NumberBox label={`Interest paid in month ${i + 1}`} value={p} onChange={setPayment(i)} min={0} max={1000000} className="w-36 shrink-0 sm:w-40" />
+              {i === payments.length - 1
+                ? <RemoveButton label="Remove this month" onClick={() => set('payments')(payments.slice(0, -1))} />
+                : <span className="size-11 shrink-0" aria-hidden="true" />}
+            </div>
+          ))}
+          {payments.length < r.moratoriumMonths && <AddButton onClick={addPayment}>Add next month</AddButton>}
+          {payments.length > 0 && <dl className="pt-2"><Row label="Total interest paid so far" value={formatINR(paidSoFar)} strong /></dl>}
+
           <GroupLabel>Repayment</GroupLabel>
-          <Field label="Repay over" value={edu.repayYears} onChange={set('repayYears')} min={1} max={15} step={1} kind="years" hint="after the moratorium" />
+          <Field label="Repay over" value={edu.repayYears} onChange={set('repayYears')} min={1} max={15} step={1} kind="years" />
         </>
       }
       results={
@@ -173,9 +183,10 @@ export default function EducationTool({ edu, setEdu }) {
           </Reveal>
           <dl>
             {r.rateChanges && <Row label={`Highest EMI (at ${r.maxEmiRate}%)`} value={formatINR(r.maxEmi)} strong />}
+            <Row label="Loan you take" value={formatINR(r.taken)} />
             <Row label="Interest before EMIs start" value={formatINR(r.interestDuringStudy)} />
             {edu.subsidy && <Row label="Saved by the subsidy" value={formatINR(r.subsidy)} />}
-            {r.paidDuringStudy > 0.5 && <Row label="Interest you pay while studying" value={formatINR(r.paidDuringStudy)} />}
+            {r.paidDuringStudy > 0.5 && <Row label="Interest you paid while studying" value={formatINR(r.paidDuringStudy)} />}
             <Row label="Loan when EMIs start" value={formatINR(r.startBalance)} strong />
             <Row label="Total interest" value={formatINR(r.totalInterest)} strong />
             <Row label="Total you pay the bank" value={formatINR(r.totalPaid)} />
@@ -186,7 +197,7 @@ export default function EducationTool({ edu, setEdu }) {
             <h3 className="text-lg font-semibold tracking-tight">Tax saving (Section 80E)</h3>
             <p className="mt-1.5 text-sm">Under the old tax regime, all the interest you pay on this loan cuts your taxable income, with no limit, for 8 years.</p>
             <Field label="Your income tax slab" value={slab} onChange={setSlab} min={5} max={30} step={5} kind="percent" hint="4% cess is added" />
-            {edu.payMonthly > 0 && (
+            {paidSoFar > 0 && (
               <Check checked={incomeWhileStudying} onChange={setIncomeWhileStudying}>I have taxable income while studying</Check>
             )}
           </Reveal>
