@@ -105,8 +105,9 @@ export default function EducationTool({ edu, setEdu }) {
   const changes = edu.rateChanges.map((c) => ({ month: c.month ?? (c.year - 1) * 12 + 1, rate: c.rate }))
   const setChange = (i, patch) => set('rateChanges')(changes.map((c, j) => (j === i ? { ...c, ...patch } : c)))
   const addChange = () => {
+    // The first change starts when EMIs start, since that is when the choice below matters.
     const prev = changes.at(-1)
-    const month = Math.min(lastYear * 12, prev ? prev.month + 12 : 13)
+    const month = Math.min(lastYear * 12, prev ? prev.month + 12 : r.startMonth)
     set('rateChanges')([...changes, { month, rate: rateForMonth(edu.rate, changes, month) }])
   }
   const yearOf = (m) => Math.ceil(m / 12)
@@ -178,9 +179,11 @@ export default function EducationTool({ edu, setEdu }) {
                 options={[['emi', 'Change EMI, same end date'], ['tenure', 'Keep EMI, loan ends earlier or later']]} />
               <p className="pt-2 text-sm">
                 {keepEmi
-                  ? (longer > 0 ? `Your EMI stays the same and the loan runs ${formatMonths(longer)} longer.` : longer < 0 ? `Your EMI stays the same and the loan ends ${formatMonths(-longer)} sooner.` : 'Your EMI stays the same.')
+                  ? r.rateChanges ? `At ${r.maxEmiRate}% your EMI no longer covers the interest, so it goes up to ${formatINR(r.maxEmi)}.`
+                  : (longer > 0 ? `Your EMI stays the same and the loan runs ${formatMonths(longer)} longer.` : longer < 0 ? `Your EMI stays the same and the loan ends ${formatMonths(-longer)} sooner.` : 'Your EMI stays the same.')
                   : (r.rateChanges ? `Same end date. Your EMI goes up to ${formatINR(r.maxEmi)} at ${r.maxEmiRate}%.` : 'Same end date. Your EMI moves with the rate.')}
               </p>
+              <p className="pt-1 text-xs">This applies to rate changes after your EMIs start. A change before that sets your first EMI.</p>
             </div>
           )}
           <Check checked={edu.subsidy} onChange={set('subsidy')}>

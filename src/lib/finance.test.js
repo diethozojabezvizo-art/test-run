@@ -259,3 +259,18 @@ test('education loan: keep EMI with a falling rate ends the loan sooner', () => 
   const e = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), repayYears: 10, rateChanges: [{ month: 49, rate: 7 }], onRateChange: 'tenure' })
   assert.ok(e.repayMonths < e.plannedMonths)
 })
+
+test('keep EMI: a rate change after EMIs start leaves the EMI unchanged', () => {
+  const base = { rate: 7, courseYears: 2, fees: [400000, 600000], repayYears: 15, moratoriumYears: 1, onRateChange: 'tenure' }
+  const plain = educationLoan(base)
+  for (const newRate of [6, 8, 9]) {
+    const r = educationLoan({ ...base, rateChanges: [{ month: 49, rate: newRate }] })
+    assert.ok(Math.abs(r.firstEmi - plain.firstEmi) < 0.01)
+    assert.ok(Math.abs(r.maxEmi - r.firstEmi) < 0.01)
+    r.years.filter((y) => y.phase === 'emi').forEach((y) => assert.ok(Math.abs(y.emi - r.firstEmi) < 0.01))
+  }
+  // A change before EMIs start sets the first EMI, then it stays.
+  const early = educationLoan({ ...base, rateChanges: [{ month: 13, rate: 9 }] })
+  assert.ok(early.firstEmi > plain.firstEmi)
+  assert.ok(Math.abs(early.maxEmi - early.firstEmi) < 0.01)
+})
