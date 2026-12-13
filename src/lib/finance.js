@@ -132,7 +132,7 @@ export function educationLoan({
   rate, rateChanges = [], courseYears, regular = 0, frequency = 'monthly', oneOffs = [],
   fees = [], others = [], payMonthly = 0, payments = [], subsidy = false, repayYears,
   moratoriumYears = 1, // moratorium after the course ends
-  onRateChange = 'emi', // 'emi': new EMI, same end date. 'tenure': same EMI, loan runs longer.
+  onRateChange = 'emi', // 'emi': new EMI, same end date. 'tenure': same EMI, loan ends earlier or later.
 }) {
   // fees: one amount per term (line 1 = term 1). others: { month, amount } taken when needed.
   // payments: interest actually paid, one amount per month (line 1 = month 1).

@@ -175,7 +175,7 @@ export default function EducationTool({ edu, setEdu }) {
           {changes.length > 0 && (
             <div className="pt-3">
               <Segmented label="When the rate changes" value={edu.onRateChange} onChange={set('onRateChange')}
-                options={[['emi', 'Change EMI, same end date'], ['tenure', 'Keep EMI, loan runs longer']]} />
+                options={[['emi', 'Change EMI, same end date'], ['tenure', 'Keep EMI, loan ends earlier or later']]} />
               <p className="pt-2 text-sm">
                 {keepEmi
                   ? (longer > 0 ? `Your EMI stays the same and the loan runs ${formatMonths(longer)} longer.` : longer < 0 ? `Your EMI stays the same and the loan ends ${formatMonths(-longer)} sooner.` : 'Your EMI stays the same.')

@@ -254,3 +254,8 @@ test('80E: interest paid in moratorium years after the course counts', () => {
   assert.equal(t.rows[0].saved, 0) // studying, no income
   assert.ok(t.rows[2].saved > 0) // year 3: moratorium after the course
 })
+
+test('education loan: keep EMI with a falling rate ends the loan sooner', () => {
+  const e = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), repayYears: 10, rateChanges: [{ month: 49, rate: 7 }], onRateChange: 'tenure' })
+  assert.ok(e.repayMonths < e.plannedMonths)
+})
