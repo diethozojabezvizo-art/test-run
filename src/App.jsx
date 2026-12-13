@@ -200,7 +200,7 @@ export default function App() {
       <main className="pb-4">
         <div className="pt-6 pb-10 sm:pt-10 sm:pb-12">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">EMI calculator</h1>
-          <p className="mt-3 max-w-xl text-[17px]">Plan your home, car, personal or education loan. Simple tools, in rupees, with nothing to sign up for.</p>
+          <p className="mt-3 max-w-xl text-[17px]">Plan your home, car, personal or education loan</p>
         </div>
 
         <Tabs active={tab} onChange={select} />
