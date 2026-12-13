@@ -13,7 +13,7 @@ const MARKET_AVERAGE = 12.7
 export default function RoiTool({ edu }) {
   const loan = educationLoan(edu)
   const [ownMoney, setOwnMoney] = useState(0)
-  const [oldSalary, setOldSalary] = useState(0)
+  const [oldSalary, setOldSalary] = useState(600000)
   const [newSalary, setNewSalary] = useState(2000000)
   const [oldGrowth, setOldGrowth] = useState(8)
   const [newGrowth, setNewGrowth] = useState(10)

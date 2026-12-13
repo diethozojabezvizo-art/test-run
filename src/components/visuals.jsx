@@ -297,7 +297,7 @@ export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches })
 }
 
 /* Small bar chart, one bar per year, rising in a wave. */
-export function YearBars({ values, label = 'Year' }) {
+export function YearBars({ values, label = 'Year', start = 1 }) {
   const t = useMotionTokens()
   const max = Math.max(...values, 1)
   return (
@@ -309,7 +309,7 @@ export function YearBars({ values, label = 'Year' }) {
             transition={t.reduce ? t.spring : { ...t.soft, delay: 0.1 + i * 0.05 }} />
         ))}
       </div>
-      <div className="num mt-1.5 flex justify-between text-xs"><span>{label} 1</span><span>{label} {values.length}</span></div>
+      <div className="num mt-1.5 flex justify-between text-xs"><span>{label} {start}</span><span>{label} {start + values.length - 1}</span></div>
     </div>
   )
 }

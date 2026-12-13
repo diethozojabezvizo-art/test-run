@@ -199,7 +199,7 @@ export default function EducationTool({ edu, setEdu }) {
           <Banter pick={taxBanter(t)} />
           {t.rows.length > 0 && (
             <Reveal className="border-t border-line py-6">
-              <YearBars values={t.rows.map((x) => x.saved)} />
+              <YearBars values={t.rows.map((x) => x.saved)} start={t.firstYear} />
             </Reveal>
           )}
           <dl>
