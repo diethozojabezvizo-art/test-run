@@ -232,6 +232,7 @@ export default function EducationTool({ edu, setEdu }) {
             <Row label="Loan when EMIs start" value={formatINR(r.startBalance)} strong />
             <Row label="Total interest" value={formatINR(r.totalInterest)} strong />
             <Row label="Total you pay the bank" value={formatINR(r.totalPaid)} />
+            <Row label="Number of EMIs you pay" value={`${r.repayMonths} EMIs`} />
           </dl>
 
           {/* Section 80E, worked out from the interest this loan actually charges each year. */}
