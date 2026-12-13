@@ -40,37 +40,89 @@ test('Indian digit grouping', () => {
   assert.equal(formatINR(123456789), '₹12,34,56,789')
 })
 
-import { educationLoan, tax80E, npv, irr, presentValue, mbaReturn, investVsPrepay } from './finance.js'
+import { educationLoan, rateForYear, tax80E, npv, irr, presentValue, mbaReturn } from './finance.js'
 
-test('education loan: one part, no grace, paying all interest = plain EMI', () => {
-  const e = educationLoan({ amount: 1000000, parts: 1, courseYears: 2, graceMonths: 0, rate: 9, payDuringStudy: 100, repayYears: 10 })
+const lump = (amount) => [{ month: 1, amount }]
+
+test('education loan: one amount, interest paid every month = plain EMI, EMIs from year 4', () => {
+  const e = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), payMonthly: 7500, repayYears: 10 })
+  assert.equal(e.startYear, 4)
   assert.ok(Math.abs(e.addedToLoan) < 0.01)
   assert.ok(Math.abs(e.startBalance - 1000000) < 0.01)
   assert.equal(formatINR(e.firstEmi), formatINR(emi(1000000, 9, 120)))
-  assert.ok(Math.abs(e.interestDuringStudy - 1000000 * 0.09 * 2) < 1)
+  // simple interest over course + 1 year = 3 years, all paid
+  assert.ok(Math.abs(e.interestDuringStudy - 1000000 * 0.09 * 3) < 1)
+  assert.ok(Math.abs(e.paidDuringStudy - 270000) < 1)
   assert.ok(e.years.at(-1).balance < 1)
 })
 
-test('education loan: two parts means less study interest than one', () => {
-  const base = { amount: 2620000, courseYears: 2, graceMonths: 12, rate: 7, payDuringStudy: 0, repayYears: 15 }
-  const one = educationLoan({ ...base, parts: 1 })
-  const two = educationLoan({ ...base, parts: 2 })
-  // one part: 26.2L × 7% × 3 yrs; two parts: 13.1L × 7% × 3 + 13.1L × 7% × 2
-  assert.ok(Math.abs(one.interestDuringStudy - 2620000 * 0.07 * 3) < 1)
-  assert.ok(Math.abs(two.interestDuringStudy - (1310000 * 0.07 * 3 + 1310000 * 0.07 * 2)) < 1)
+test('education loan: unpaid interest is simple (no compounding) and added once', () => {
+  const e = educationLoan({ rate: 7, courseYears: 2, oneOffs: lump(2620000), repayYears: 15 })
+  assert.ok(Math.abs(e.addedToLoan - 2620000 * 0.07 * 3) < 1)
+  assert.ok(Math.abs(e.startBalance - 2620000 * 1.21) < 1)
 })
 
-test('education loan: rising rate raises the EMI and still repays', () => {
-  const e = educationLoan({ amount: 2000000, parts: 2, courseYears: 2, rate: 8, repayYears: 10, risePerYear: 0.25, riseForYears: 4 })
-  assert.ok(e.lastEmi > e.firstEmi)
+test('education loan: interest only on money taken out so far', () => {
+  // ₹10,000 at the start of each of 24 months; simple interest to month 36
+  const e = educationLoan({ rate: 12, courseYears: 2, regular: 10000, repayYears: 5 })
+  let expected = 0
+  for (let k = 0; k < 24; k++) expected += 10000 * 0.01 * (36 - k)
+  assert.equal(e.taken, 240000)
+  assert.ok(Math.abs(e.interestDuringStudy - expected) < 0.01)
+  // every 15 days: twice as much money, a little less than twice the interest
+  const f = educationLoan({ rate: 12, courseYears: 2, regular: 5000, frequency: 'fortnightly', repayYears: 5 })
+  assert.equal(f.taken, 240000)
+  assert.ok(f.interestDuringStudy < e.interestDuringStudy)
+})
+
+test('education loan: paying more than the interest reduces the loan', () => {
+  const e = educationLoan({ rate: 12, courseYears: 1, oneOffs: lump(100000), payMonthly: 2000, repayYears: 5 })
+  assert.ok(e.principalPaidDuringStudy > 0)
+  assert.ok(e.startBalance < 100000)
+})
+
+test('education loan: 3% subsidy on up to ₹10 lakh during the moratorium', () => {
+  const small = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), subsidy: true, repayYears: 10 })
+  assert.ok(Math.abs(small.subsidy - 1000000 * 0.03 * 3) < 1)
+  assert.ok(Math.abs(small.interestDuringStudy - 1000000 * 0.06 * 3) < 1)
+  const big = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(2000000), subsidy: true, repayYears: 10 })
+  assert.ok(Math.abs(big.subsidy - 1000000 * 0.03 * 3) < 1)
+})
+
+test('education loan: rate changes in any year, as many times as needed', () => {
+  const changes = [{ year: 2, rate: 9.25 }, { year: 5, rate: 9.5 }, { year: 6, rate: 9 }, { year: 7, rate: 10 }]
+  assert.equal(rateForYear(9, changes, 1), 9)
+  assert.equal(rateForYear(9, changes, 4), 9.25)
+  assert.equal(rateForYear(9, changes, 6), 9)
+  assert.equal(rateForYear(9, changes, 20), 10)
+  const e = educationLoan({ rate: 9, rateChanges: changes, courseYears: 2, oneOffs: lump(2000000), repayYears: 10 })
+  assert.ok(e.rateChanges && e.maxEmi > e.firstEmi)
+  assert.equal(e.maxEmiRate, 10)
   assert.ok(e.years.at(-1).balance < 1)
-  assert.equal(e.years.at(-1).rate, 9)
+  // year 2 interest during the course uses 9.25%
+  const flat = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(2000000), repayYears: 10 })
+  assert.ok(!flat.rateChanges)
+  assert.ok(Math.abs(e.interestDuringStudy - flat.interestDuringStudy - 2000000 * 0.0025 * 2) < 1)
 })
 
-test('80E caps at 8 years and adds cess', () => {
-  const t = tax80E([100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000], 30)
+test('80E: actual interest per year, 8 years from the first interest payment, cess added', () => {
+  const e = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), repayYears: 15 })
+  const t = tax80E(e.years, 30)
   assert.equal(t.rows.length, 8)
-  assert.ok(Math.abs(t.total - 8 * 100000 * 0.312) < 0.01)
+  assert.equal(t.firstYear, 4)
+  const expected = e.years.filter((y) => y.year >= 4 && y.year <= 11).reduce((s, y) => s + y.interest, 0) * 0.312
+  assert.ok(Math.abs(t.total - expected) < 0.01)
+})
+
+test('80E: paying interest while studying starts the clock; no income then means no saving', () => {
+  const e = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), payMonthly: 2000, repayYears: 15 })
+  const t = tax80E(e.years, 30)
+  assert.equal(t.firstYear, 1)
+  assert.equal(t.lostYears, 3)
+  assert.equal(t.rows.at(-1).year, 8)
+  const withIncome = tax80E(e.years, 30, { incomeWhileStudying: true })
+  assert.ok(withIncome.total > t.total)
+  assert.equal(withIncome.lostYears, 0)
 })
 
 test('NPV, IRR and present value', () => {
@@ -80,15 +132,9 @@ test('NPV, IRR and present value', () => {
 })
 
 test('MBA return gives a payback and positive IRR when salary jumps', () => {
-  const r = mbaReturn({ cost: 2600000, courseYears: 2, oldSalary: 600000, newSalary: 2000000, oldGrowth: 8, newGrowth: 10, horizon: 10, discountRate: 10 })
-  assert.ok(r.irr > 10)
+  const r = mbaReturn({ cost: 2600000, courseYears: 2, oldSalary: 600000, newSalary: 2000000, oldGrowth: 8, newGrowth: 10, horizon: 10, marketReturn: 12.7 })
+  assert.ok(r.irr > 12.7 && r.npv > 0)
   assert.ok(r.payback > 0 && r.payback < 10)
-})
-
-test('invest vs prepay: zero return means prepaying wins', () => {
-  const r = investVsPrepay({ amount: 2000000, rate: 9, years: 15, extra: 10000, returnPct: 0, taxPct: 0 })
-  assert.ok(r.prepay.corpus > r.invest.corpus)
-  assert.ok(r.prepay.monthsSaved > 0)
 })
 
 import { stepUpEmi } from './finance.js'

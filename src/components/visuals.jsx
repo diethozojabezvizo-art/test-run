@@ -262,7 +262,7 @@ export function ChangeBeam({ pct }) {
   )
 }
 
-/* Education loan: a timeline strip — course years with each payout marked, the grace period, then EMIs. */
+/* Education loan: a timeline strip — course years with one-off amounts marked, the moratorium year, then EMIs. */
 export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches }) {
   const t = useMotionTokens()
   const study = courseYears * 12
@@ -273,7 +273,7 @@ export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches })
       initial={{ scaleX: t.reduce ? 1 : 0 }} animate={{ scaleX: 1 }} transition={t.reduce ? t.spring : { ...t.soft, delay }} />
   )
   return (
-    <div role="img" aria-label={`${courseYears} years of study, ${graceMonths} months grace, then ${repayYears} years of EMIs. Loan paid out in ${tranches.length} parts.`}>
+    <div role="img" aria-label={`${courseYears} years of study, ${graceMonths} months of moratorium after it, then ${repayYears} years of EMIs. ${tranches.length} one-off amounts taken out.`}>
       <div className="relative">
         <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
           {seg('s', w(study), 'bg-body', 0.05)}
@@ -288,9 +288,9 @@ export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches })
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />Course</span>
-        {graceMonths > 0 && <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-line" />Grace</span>}
+        {graceMonths > 0 && <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-line" />Extra year of moratorium</span>}
         <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />EMIs</span>
-        <span className="flex items-center gap-2"><i className="h-3 w-0.5 rounded-full bg-head" />Money paid out</span>
+        <span className="flex items-center gap-2"><i className="h-3 w-0.5 rounded-full bg-head" />One-off amounts</span>
       </div>
     </div>
   )

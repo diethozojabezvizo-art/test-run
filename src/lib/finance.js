@@ -98,71 +98,115 @@ export function formatSooner(saved) {
 }
 
 // ---------- Education loan ----------
-// Loan paid out in equal yearly parts at the start of each course year.
-// During the course and grace period, banks charge simple interest on the amount
-// paid out so far. Any interest you don't pay is added to the loan when EMIs start.
-// After that the EMI is worked out on the bigger balance; if the floating rate
-// rises each year, the EMI is reset each year on what is still owed.
+// Built around how student loans (PM-Vidyalaxmi style) work:
+// - Money is taken out bit by bit: a regular amount each month (or every 15 days)
+//   during the course, plus one-off amounts such as term fees.
+// - Moratorium = course + 1 year. During it the bank charges simple interest
+//   only on money already taken out; nothing compounds. Interest you don't pay
+//   is added to the loan once, when EMIs start.
+// - Any payment you make while studying clears that pending interest first;
+//   anything extra reduces the loan itself.
+// - Optional 3% interest subsidy during the moratorium (on up to ₹10 lakh).
+// - Floating rate: one starting rate plus any number of changes, each from a
+//   given loan year (year 1 = first year of the course). The EMI is reset
+//   whenever the rate changes.
+export const SUBSIDY_PCT = 3
+export const SUBSIDY_CAP = 1000000
+
+export function rateForYear(rate, changes, year) {
+  let r = rate
+  ;[...(changes || [])].sort((a, b) => a.year - b.year).forEach((c) => { if (c.year <= year) r = c.rate })
+  return r
+}
+
 export function educationLoan({
-  amount, parts, courseYears, graceMonths = 12, rate, payDuringStudy = 0,
-  repayYears, risePerYear = 0, riseForYears = 0, discountRate = 0,
+  rate, rateChanges = [], courseYears, regular = 0, frequency = 'monthly', oneOffs = [],
+  payMonthly = 0, subsidy = false, repayYears,
 }) {
-  const studyMonths = Math.round(courseYears * 12) + graceMonths
-  const n = Math.max(1, Math.min(parts, Math.round(courseYears)))
-  const part = amount / n
-  const share = Math.min(1, Math.max(0, payDuringStudy / 100))
-  const disc = discountRate / 1200
-  let disbursed = 0, accrued = 0, paidStudy = 0, pv = 0
-  const tranches = []
-  for (let m = 0; m < studyMonths; m++) {
-    if (m % 12 === 0 && m / 12 < n) { disbursed += part; tranches.push({ month: m, amount: part }) }
-    const interest = disbursed * (rate / 1200)
-    const paid = interest * share
-    paidStudy += paid
-    accrued += interest - paid
-    pv += paid / Math.pow(1 + disc, m + 1)
+  const courseMonths = Math.round(courseYears * 12)
+  const moratoriumMonths = courseMonths + 12
+  const fortnightly = frequency === 'fortnightly'
+  let owed = 0, taken = 0, pending = 0, interestStudy = 0, subsidyTotal = 0
+  let paidInterest = 0, paidPrincipal = 0
+  const cashInterest = [] // interest actually paid in each loan year
+  for (let m = 0; m < moratoriumMonths; m++) {
+    const year = Math.floor(m / 12) + 1
+    const yRate = rateForYear(rate, rateChanges, year)
+    let base = owed // amount owed for the whole month
+    if (m < courseMonths && regular > 0) {
+      if (fortnightly) { owed += 2 * regular; taken += 2 * regular; base += regular * 1.5 } // 2nd one only half the month
+      else { owed += regular; taken += regular; base += regular }
+    }
+    oneOffs.forEach((o) => { if (o.month === m + 1 && o.amount > 0) { owed += o.amount; taken += o.amount; base += o.amount } })
+    let interest = base * (yRate / 1200)
+    if (subsidy) {
+      const s = Math.min(interest, Math.min(base, SUBSIDY_CAP) * (SUBSIDY_PCT / 1200))
+      interest -= s
+      subsidyTotal += s
+    }
+    interestStudy += interest
+    pending += interest
+    let pay = payMonthly
+    const toInterest = Math.min(pay, pending)
+    pending -= toInterest
+    pay -= toInterest
+    const toPrincipal = Math.min(pay, owed)
+    owed -= toPrincipal
+    paidInterest += toInterest
+    paidPrincipal += toPrincipal
+    cashInterest[year - 1] = (cashInterest[year - 1] || 0) + toInterest
   }
-  const interestDuringStudy = paidStudy + accrued
-  const startBalance = disbursed + accrued
+  const startBalance = owed + pending
+  const startYear = moratoriumMonths / 12 + 1 // loan year in which EMIs start
   const totalMonths = Math.round(repayYears * 12)
-  let balance = startBalance, repayInterest = 0, firstEmi = 0, lastEmi = 0, paidRepay = 0
+  let balance = startBalance, repayInterest = 0, paidRepay = 0, firstEmi = 0, maxEmi = 0, maxEmiRate = rate
   const years = []
+  for (let i = 0; i < cashInterest.length; i++) years.push({ year: i + 1, phase: 'study', rate: rateForYear(rate, rateChanges, i + 1), emi: 0, interest: cashInterest[i] || 0 })
   for (let y = 0; y < repayYears && balance > 0.005; y++) {
-    const yRate = rate + risePerYear * Math.min(y, riseForYears)
+    const loanYear = startYear + y
+    const yRate = rateForYear(rate, rateChanges, loanYear)
     const monthly = emi(balance, yRate, totalMonths - y * 12)
     if (y === 0) firstEmi = monthly
-    lastEmi = monthly
+    if (monthly > maxEmi + 0.005) { maxEmi = monthly; maxEmiRate = yRate }
     let yInterest = 0
     for (let k = 0; k < 12 && balance > 0.005; k++) {
       const interest = balance * (yRate / 1200)
-      const pay = Math.min(monthly, balance + interest)
-      balance -= pay - interest
+      const p = Math.min(monthly, balance + interest)
+      balance -= p - interest
       yInterest += interest
-      paidRepay += pay
-      const monthIndex = studyMonths + y * 12 + k
-      pv += pay / Math.pow(1 + disc, monthIndex + 1)
+      paidRepay += p
     }
     repayInterest += yInterest
-    years.push({ year: y + 1, rate: yRate, emi: monthly, interest: yInterest, balance: Math.max(balance, 0) })
+    years.push({ year: loanYear, phase: 'emi', rate: yRate, emi: monthly, interest: yInterest, balance: Math.max(balance, 0) })
   }
-  const totalInterest = interestDuringStudy + repayInterest
   return {
-    tranches, studyMonths, interestDuringStudy, paidDuringStudy: paidStudy, addedToLoan: accrued,
-    startBalance, firstEmi, lastEmi, repayInterest, totalInterest,
-    totalPaid: paidStudy + paidRepay, years, presentValue: pv,
+    courseMonths, moratoriumMonths, startYear, taken,
+    oneOffs: oneOffs.filter((o) => o.amount > 0 && o.month >= 1 && o.month <= moratoriumMonths),
+    interestDuringStudy: interestStudy, subsidy: subsidyTotal,
+    paidDuringStudy: paidInterest, principalPaidDuringStudy: paidPrincipal, addedToLoan: pending,
+    startBalance, firstEmi, maxEmi, maxEmiRate, rateChanges: maxEmi > firstEmi + 0.5,
+    repayInterest, totalInterest: interestStudy + repayInterest,
+    totalPaid: paidInterest + paidPrincipal + paidRepay, years,
   }
 }
 
 // ---------- Section 80E tax saving ----------
-// The whole interest paid on an education loan is deductible for the first
-// year of repayment and the seven years after it (8 years in all), with no cap.
-// Only interest actually paid counts.
-export function tax80E(interestByYear, slabPct, cessPct = 4, discountRate = 0) {
+// Interest paid on an education loan is deductible, with no cap, in the year
+// you start paying interest and the seven years after it (8 years in all).
+// Only interest actually paid counts, and only out of taxable income (old regime).
+// `years` comes from educationLoan(): interest paid in each loan year.
+// Years while studying save tax only if you had taxable income then, but
+// paying interest in them still starts the 8-year clock.
+export function tax80E(years, slabPct, { incomeWhileStudying = false, cessPct = 4 } = {}) {
   const rate = (slabPct / 100) * (1 + cessPct / 100)
-  const rows = interestByYear.slice(0, 8).map((interest, i) => ({ year: i + 1, interest, saved: interest * rate }))
+  const start = years.findIndex((y) => y.interest > 0.5)
+  const rows = (start < 0 ? [] : years.slice(start, start + 8)).map((y) => {
+    const counts = y.phase === 'emi' || incomeWhileStudying
+    return { year: y.year, phase: y.phase, interest: y.interest, saved: counts ? y.interest * rate : 0 }
+  })
   const total = rows.reduce((s, r) => s + r.saved, 0)
-  const pv = rows.reduce((s, r, i) => s + r.saved / Math.pow(1 + discountRate / 100, i + 1), 0)
-  return { rows, total, presentValue: pv }
+  const lostYears = rows.filter((r) => r.saved === 0 && r.interest > 0.5).length
+  return { rows, total, lostYears, firstYear: rows[0]?.year ?? null }
 }
 
 // ---------- Present value and ROI ----------
@@ -187,7 +231,8 @@ export function irr(flows) {
 // MBA return: you pay the full cost and give up your current salary for the
 // course years, then earn the post-MBA salary instead of the old one.
 // Both salaries grow each year; gains are measured over the chosen horizon.
-export function mbaReturn({ cost, courseYears, oldSalary, newSalary, oldGrowth, newGrowth, horizon, discountRate }) {
+// NPV compares the degree with investing the same money in the market instead.
+export function mbaReturn({ cost, courseYears, oldSalary, newSalary, oldGrowth, newGrowth, horizon, marketReturn }) {
   const flows = []
   for (let t = 0; t < courseYears; t++) {
     const lost = oldSalary * Math.pow(1 + oldGrowth / 100, t)
@@ -207,50 +252,8 @@ export function mbaReturn({ cost, courseYears, oldSalary, newSalary, oldGrowth, 
     if (payback === null && prev < 0 && running >= 0) payback = t - 1 + (-prev / f) - courseYears + 1
   })
   return {
-    flows, invested, npv: npv(discountRate, flows), irr: irr(flows),
+    flows, invested, npv: npv(marketReturn, flows), irr: irr(flows),
     totalGain: flows.reduce((s, f) => s + f, 0), payback,
-  }
-}
-
-// ---------- Invest or prepay ----------
-// Same spare amount each month, over the loan's original tenure:
-// Prepay: add it to the EMI; once the loan is closed, invest EMI + spare amount.
-// Invest: keep paying the EMI and invest the spare amount from day one.
-// Investment gains are taxed once at the end.
-export function investVsPrepay({ amount, rate, years, extra, returnPct, taxPct }) {
-  const months = Math.round(years * 12)
-  const monthly = emi(amount, rate, months)
-  const r = rate / 1200, g = returnPct / 1200
-  let bal = amount, corpusA = 0, contribA = 0, closedAt = months, interestA = 0
-  for (let m = 1; m <= months; m++) {
-    if (bal > 0.005) {
-      const interest = bal * r
-      interestA += interest
-      bal = bal + interest - monthly - extra
-      if (bal <= 0.005) {
-        const left = -bal
-        closedAt = m
-        bal = 0
-        corpusA = corpusA * (1 + g) + left
-        contribA += left
-        continue
-      }
-    } else {
-      corpusA = corpusA * (1 + g) + monthly + extra
-      contribA += monthly + extra
-      continue
-    }
-    corpusA *= 1 + g
-  }
-  let corpusB = 0
-  for (let m = 1; m <= months; m++) corpusB = corpusB * (1 + g) + extra
-  const contribB = extra * months
-  const afterTax = (corpus, contrib) => corpus - Math.max(0, corpus - contrib) * (taxPct / 100)
-  const baseInterest = monthly * months - amount
-  return {
-    emi: monthly,
-    prepay: { closedAt, monthsSaved: months - closedAt, interest: interestA, interestSaved: baseInterest - interestA, corpus: afterTax(corpusA, contribA) },
-    invest: { interest: baseInterest, corpus: afterTax(corpusB, contribB) },
   }
 }
 

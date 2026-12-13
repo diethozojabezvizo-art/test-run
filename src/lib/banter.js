@@ -189,6 +189,10 @@ export function eduBanter({ firstEmi, paidDuringStudy, interestDuringStudy }) {
 }
 
 export function taxBanter({ total }) {
+  if (total < 1) return { key: 'tax-none', lines: [
+    'No salary yet, so no tax to save. The taxman can wait for your placement.',
+    'Nothing saved here yet. Section 80E needs a salary to work its magic.',
+  ] }
   if (total >= 300000) return { key: 'tax-big', lines: [
     'Section 80E: the one chapter of the tax law that actually likes you.',
   ] }
@@ -215,18 +219,4 @@ export function roiBanter({ irr, payback }) {
     'A solid return. Education remains the one investment that never asks for a demat account.',
     'Not flashy, but it pays off. Like the quiet topper of investments.',
   ] }
-}
-
-export function investBanter({ investWins }) {
-  return investWins
-    ? { key: 'inv-invest', lines: [
-      'Investing wins. Your money would rather hit the gym than sit on the sofa.',
-      'Compounding says: hold my chai.',
-      'The market wins this round. The loan can wait its turn.',
-    ] }
-    : { key: 'inv-prepay', lines: [
-      'Prepaying wins. Sometimes boring is the cleverest thing in the room.',
-      'Clear the loan first. Peace of mind has excellent returns.',
-      'Paying off the loan wins. Your bank is mildly disappointed, which is the point.',
-    ] }
 }

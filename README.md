@@ -1,6 +1,6 @@
 # EMI Calculator (test run)
 
-Test copy of the EMI calculator with new education-loan tools. Ten tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check, rate change check, education loan planner (payout in parts, moratorium, interest while studying, rising floating rate, present value), tax saving under Section 80E, return on your degree (NPV, IRR, payback) and invest or prepay.
+Test copy of the EMI calculator with new education-loan tools. Eight tools: EMI, repayment schedule (with Excel download), prepayment planner, loan comparison, affordability check, rate change check, education loan planner (money taken out monthly or every 15 days plus one-off amounts, course + 1 year moratorium with simple interest, ₹ interest paid while studying, optional 3% PM-Vidyalaxmi subsidy, floating-rate changes in any year, and Section 80E tax saving from the actual interest) and return on your degree (IRR, payback, and NPV against a Nifty 50 market return), which uses the same loan.
 
 Built with React, Vite, Tailwind CSS and Framer Motion. No server needed: it is a static site that runs free on GitHub Pages.
 

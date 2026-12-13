@@ -11,9 +11,7 @@ import CompareTool from './tools/CompareTool.jsx'
 import AffordabilityTool from './tools/AffordabilityTool.jsx'
 import RateChangeTool from './tools/RateChangeTool.jsx'
 import EducationTool from './tools/EducationTool.jsx'
-import TaxTool from './tools/TaxTool.jsx'
 import RoiTool from './tools/RoiTool.jsx'
-import InvestTool from './tools/InvestTool.jsx'
 
 const TOOLS = [
   { id: 'emi', label: 'EMI', Component: EmiTool },
@@ -23,9 +21,7 @@ const TOOLS = [
   { id: 'afford', label: 'Affordability', Component: AffordabilityTool },
   { id: 'rate', label: 'Rate change', Component: RateChangeTool },
   { id: 'education', label: 'Education loan', Component: EducationTool },
-  { id: 'tax', label: 'Tax saving', Component: TaxTool },
   { id: 'roi', label: 'ROI', Component: RoiTool },
-  { id: 'invest', label: 'Invest or prepay', Component: InvestTool },
 ]
 
 function useTheme() {
@@ -56,8 +52,12 @@ function useTheme() {
   return [dark, setDark]
 }
 
+// Old links: Tax saving now lives on the Education loan tab; Invest or prepay is gone.
+const MOVED = { tax: 'education', invest: 'emi' }
+
 const initialTab = () => {
-  const id = location.hash.slice(1)
+  const hash = location.hash.slice(1)
+  const id = MOVED[hash] || hash
   return TOOLS.some((t) => t.id === id) ? id : 'emi'
 }
 
@@ -75,7 +75,7 @@ function Tabs({ active, onChange }) {
   }
   return (
     <div role="tablist" aria-label="Loan tools" onKeyDown={onKeyDown}
-      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
+      className="tab-scroll -mx-5 flex snap-x overflow-x-auto border-b border-line px-5 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
       {TOOLS.map((tool) => {
         const selected = tool.id === active
         return (
@@ -161,7 +161,11 @@ export default function App() {
   const [dark, setDark] = useTheme()
   const [tab, setTab] = useState(initialTab)
   const [loan, setLoan] = useState({ amount: 2500000, rate: 8.1, years: 24 })
-  const [edu, setEdu] = useState({ amount: 2620000, rate: 7, courseYears: 2, parts: 2, graceMonths: 12, payDuringStudy: 0, repayYears: 15, risePerYear: 0.25, riseForYears: 4, discountRate: 6 })
+  const [edu, setEdu] = useState({
+    courseYears: 2, frequency: 'monthly', regular: 20000,
+    oneOffs: [{ month: 1, amount: 1070000 }, { month: 13, amount: 1070000 }],
+    rate: 7, rateChanges: [], payMonthly: 0, subsidy: false, repayYears: 15,
+  })
   const t = useMotionTokens()
 
   const select = (id) => {
