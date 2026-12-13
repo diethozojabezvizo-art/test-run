@@ -213,7 +213,7 @@ export function IncomeBar({ salary, existing, newEmi, share }) {
   const t = useMotionTokens()
   const s = salary || 1
   return (
-    <div role="img" aria-label={`Existing EMIs ${Math.round((existing / s) * 100)}%, new EMI ${Math.round((newEmi / s) * 100)}% of salary. Safe limit ${share}%.`}>
+    <div role="img" aria-label={`Existing EMIs ${Math.round((existing / s) * 100)}%, new EMI ${Math.round((newEmi / s) * 100)}% of salary.`}>
       <div className="relative h-3 overflow-x-clip">
         <div className="absolute inset-0 overflow-hidden rounded-full bg-line">
           <m.div className="absolute inset-0 origin-left bg-accent" initial={false}
@@ -221,20 +221,23 @@ export function IncomeBar({ salary, existing, newEmi, share }) {
           <m.div className="absolute inset-0 origin-left bg-body" initial={false}
             animate={{ scaleX: clamp(existing / s, 0, 1) }} transition={t.soft} />
         </div>
-        <m.div className="absolute -inset-y-1.5 left-0 w-full" initial={false} animate={{ x: `${share}%` }} transition={t.spring}>
-          <span className="absolute inset-y-0 -ml-px w-0.5 rounded-full bg-head" />
-        </m.div>
+        {share != null && (
+          <m.div className="absolute -inset-y-1.5 left-0 w-full" initial={false} animate={{ x: `${share}%` }} transition={t.spring}>
+            <span className="absolute inset-y-0 -ml-px w-0.5 rounded-full bg-head" />
+          </m.div>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-        <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />Existing EMIs</span>
-        <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />New loan EMI</span>
-        <span className="flex items-center gap-2"><i className="h-3 w-0.5 rounded-full bg-head" />{share}% limit</span>
+        {existing > 0 && <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />EMIs you already pay</span>}
+        <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />This loan's EMI</span>
+        <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-line" />Rest of your salary</span>
+        {share != null && <span className="flex items-center gap-2"><i className="h-3 w-0.5 rounded-full bg-head" />{share}% limit</span>}
       </div>
     </div>
   )
 }
 
-/* Education loan: a timeline strip — course years with one-off amounts marked, the moratorium year, then EMIs. */
+/* Education loan: a timeline strip — course years with one-off amounts marked, the moratorium after it, then EMIs. */
 export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches }) {
   const t = useMotionTokens()
   const study = courseYears * 12
@@ -260,7 +263,7 @@ export function LoanTimeline({ courseYears, graceMonths, repayYears, tranches })
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-body" />Course</span>
-        {graceMonths > 0 && <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-line" />Extra year of moratorium</span>}
+        {graceMonths > 0 && <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-line" />Moratorium after course</span>}
         <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-accent" />EMIs</span>
         <span className="flex items-center gap-2"><i className="h-3 w-0.5 rounded-full bg-head" />One-off amounts</span>
       </div>

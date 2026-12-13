@@ -2,13 +2,11 @@ import { useState } from 'react'
 import Banter from '../components/Banter.jsx'
 import { emiBanter } from '../lib/banter.js'
 import { AnimatePresence, m } from 'framer-motion'
-import { loanSummary, stepUpEmi, trueRate, maxLoanForEmi, formatINR } from '../lib/finance.js'
+import { loanSummary, stepUpEmi, trueRate, formatINR } from '../lib/finance.js'
 import { Field, Headline, Reveal, RollingINR, Row, ToolLayout } from '../components/ui.jsx'
 import { IncomeBar, LoanRing, YearBars } from '../components/visuals.jsx'
 import { useMotionTokens } from '../components/motion.js'
 import LoanFields from './LoanFields.jsx'
-
-const SAFE_SHARE = 40 // % of take-home pay that all EMIs together should stay under
 
 function Toggle({ on, onChange, label, hint }) {
   const t = useMotionTokens()
@@ -78,7 +76,7 @@ export default function EmiTool({ loan, setLoan }) {
   const cost = trueRate(loan.amount, loan.rate, flat.months, fee)
 
   const sharePct = ((existing + monthly) / (salary || 1)) * 100
-  const safeLoan = maxLoanForEmi(Math.max(0, (salary * SAFE_SHARE) / 100 - existing), loan.rate, flat.months)
+  const thisPct = (monthly / (salary || 1)) * 100
 
   return (
     <ToolLayout
@@ -92,7 +90,7 @@ export default function EmiTool({ loan, setLoan }) {
           <Expand show={stepUp} id="growth">
             <Field label="EMI rises each year by" value={growth} onChange={setGrowth} min={1} max={15} step={1} kind="percent" hint="5–10% is common" />
           </Expand>
-          <Toggle on={check} onChange={setCheck} label="Check it against my salary" hint={`Banks like all your EMIs under ${SAFE_SHARE}% of take-home pay`} />
+          <Toggle on={check} onChange={setCheck} label="See how much of your salary goes to EMI" hint="Optional" />
           <Expand show={check} id="salary">
             <Field label="Monthly take-home salary" value={salary} onChange={setSalary} min={10000} max={1000000} step={1000} kind="money" />
             <Field label="EMIs you already pay" value={existing} onChange={setExisting} min={0} max={500000} step={500} kind="money" hint="₹0 if none" />
@@ -138,14 +136,13 @@ export default function EmiTool({ loan, setLoan }) {
           <Expand show={check} id="afford">
             <div className="mt-6 border-t border-line pt-6">
               <p className="text-[15px] text-head">
-                {sharePct <= SAFE_SHARE
-                  ? <>All your EMIs come to <span className="num font-semibold">{Math.round(sharePct)}%</span> of your salary. That's within the safe {SAFE_SHARE}%.</>
-                  : <>All your EMIs come to <span className="num font-semibold">{Math.round(sharePct)}%</span> of your salary, above the safe {SAFE_SHARE}%. Banks may lend less.</>}
+                {existing > 0
+                  ? <>Your EMIs take <span className="num font-semibold">{Math.round(sharePct)}%</span> of your salary. This loan alone takes <span className="num font-semibold">{Math.round(thisPct)}%</span>.</>
+                  : <>Your EMI takes <span className="num font-semibold">{Math.round(thisPct)}%</span> of your salary.</>}
               </p>
-              <div className="mt-5"><IncomeBar salary={salary} existing={existing} newEmi={monthly} share={SAFE_SHARE} /></div>
+              <div className="mt-5"><IncomeBar salary={salary} existing={existing} newEmi={monthly} /></div>
               <dl className="mt-4">
-                <Row label={`Largest safe loan at ${loan.rate}% for ${loan.years} years`} value={formatINR(safeLoan)} strong />
-                <Row label="Left each month after all EMIs" value={formatINR(salary - existing - monthly)} />
+                <Row label="Left each month after EMIs" value={formatINR(salary - existing - monthly)} strong />
               </dl>
             </div>
           </Expand>

@@ -101,7 +101,8 @@ export function formatSooner(saved) {
 // Built around how student loans (PM-Vidyalaxmi style) work:
 // - Money is taken out bit by bit: a regular amount each month (or every 15 days)
 //   during the course, plus one-off amounts such as term fees.
-// - Moratorium = course + 1 year. During it the bank charges simple interest
+// - Moratorium = course + a period after it (1 year by default; some banks
+//   give 6 months, 2 or 3 years). During it the bank charges simple interest
 //   only on money already taken out; nothing compounds. Interest you don't pay
 //   is added to the loan once, when EMIs start.
 // - Any payment you make while studying clears that pending interest first;
@@ -130,6 +131,7 @@ export const rateForYear = (rate, changes, year) => rateForMonth(rate, changes, 
 export function educationLoan({
   rate, rateChanges = [], courseYears, regular = 0, frequency = 'monthly', oneOffs = [],
   fees = [], others = [], payMonthly = 0, payments = [], subsidy = false, repayYears,
+  moratoriumYears = 1, // moratorium after the course ends
   onRateChange = 'emi', // 'emi': new EMI, same end date. 'tenure': same EMI, loan runs longer.
 }) {
   // fees: one amount per term (line 1 = term 1). others: { month, amount } taken when needed.
@@ -140,7 +142,8 @@ export function educationLoan({
     ...others,
   ]
   const courseMonths = Math.round(courseYears * 12)
-  const moratoriumMonths = courseMonths + 12
+  const graceMonths = Math.max(0, Math.round(moratoriumYears * 12))
+  const moratoriumMonths = courseMonths + graceMonths
   const fortnightly = frequency === 'fortnightly'
   let owed = 0, taken = 0, pending = 0, interestStudy = 0, subsidyTotal = 0
   let paidInterest = 0, paidPrincipal = 0
@@ -172,13 +175,15 @@ export function educationLoan({
     paidPrincipal += toPrincipal
     cashInterest[year - 1] = (cashInterest[year - 1] || 0) + toInterest
   }
+  for (let i = 0; i < Math.ceil(moratoriumMonths / 12); i++) cashInterest[i] = cashInterest[i] || 0
   const startBalance = owed + pending
-  const startYear = moratoriumMonths / 12 + 1 // loan year in which EMIs start
+  const startYear = Math.floor(moratoriumMonths / 12) + 1 // loan year in which EMIs start
   const totalMonths = Math.round(repayYears * 12)
   let balance = startBalance, repayInterest = 0, paidRepay = 0, firstEmi = 0, maxEmi = 0, maxEmiRate = rate
   let current = 0, currentRate = null, repayMonths = 0, yInterest = 0
   const years = []
-  for (let i = 0; i < cashInterest.length; i++) years.push({ year: i + 1, phase: 'study', rate: rateForYear(rate, rateChanges, i + 1), emi: 0, interest: cashInterest[i] || 0 })
+  // 'study' = course years; 'grace' = moratorium years after the course (you can be earning then).
+  for (let i = 0; i < cashInterest.length; i++) years.push({ year: i + 1, phase: i + 1 <= courseYears ? 'study' : 'grace', rate: rateForYear(rate, rateChanges, i + 1), emi: 0, interest: cashInterest[i] || 0 })
   // Month by month, so a rate change can start in any month.
   for (let k = 0; balance > 0.005 && k < totalMonths + 600; k++) {
     const r = rateForMonth(rate, rateChanges, moratoriumMonths + k + 1)
@@ -195,13 +200,18 @@ export function educationLoan({
     repayInterest += interest
     paidRepay += p
     repayMonths++
-    if (repayMonths % 12 === 0 || balance <= 0.005) {
-      years.push({ year: startYear + Math.floor(k / 12), phase: 'emi', rate: r, emi: current, interest: yInterest, balance: Math.max(balance, 0) })
+    const loanMonth = moratoriumMonths + k + 1
+    if (loanMonth % 12 === 0 || balance <= 0.005) {
+      const year = Math.ceil(loanMonth / 12)
+      const last = years.at(-1)
+      // A moratorium that ends mid-year shares that loan year with the first EMIs.
+      if (last && last.year === year) Object.assign(last, { phase: 'emi', rate: r, emi: current, interest: last.interest + yInterest, balance: Math.max(balance, 0) })
+      else years.push({ year, phase: 'emi', rate: r, emi: current, interest: yInterest, balance: Math.max(balance, 0) })
       yInterest = 0
     }
   }
   return {
-    courseMonths, moratoriumMonths, startYear, taken,
+    courseMonths, graceMonths, moratoriumMonths, startYear, startMonth: moratoriumMonths + 1, taken,
     oneOffs: oneOffs.filter((o) => o.amount > 0 && o.month >= 1 && o.month <= moratoriumMonths),
     interestDuringStudy: interestStudy, subsidy: subsidyTotal,
     paidDuringStudy: paidInterest, principalPaidDuringStudy: paidPrincipal, addedToLoan: pending,
@@ -217,13 +227,14 @@ export function educationLoan({
 // you start paying interest and the seven years after it (8 years in all).
 // Only interest actually paid counts, and only out of taxable income (old regime).
 // `years` comes from educationLoan(): interest paid in each loan year.
-// Years while studying save tax only if you had taxable income then, but
-// paying interest in them still starts the 8-year clock.
+// Course years save tax only if you had taxable income then, but paying
+// interest in them still starts the 8-year clock. Moratorium years after the
+// course count, since you can be earning by then.
 export function tax80E(years, slabPct, { incomeWhileStudying = false, cessPct = 4 } = {}) {
   const rate = (slabPct / 100) * (1 + cessPct / 100)
   const start = years.findIndex((y) => y.interest > 0.5)
   const rows = (start < 0 ? [] : years.slice(start, start + 8)).map((y) => {
-    const counts = y.phase === 'emi' || incomeWhileStudying
+    const counts = y.phase !== 'study' || incomeWhileStudying // after the course you can be earning
     return { year: y.year, phase: y.phase, interest: y.interest, saved: counts ? y.interest * rate : 0 }
   })
   const total = rows.reduce((s, r) => s + r.saved, 0)

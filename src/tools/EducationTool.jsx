@@ -123,7 +123,7 @@ export default function EducationTool({ edu, setEdu }) {
   return (
     <ToolLayout
       title="Education loan planner"
-      intro="Add your fees and anything else you borrow, as you take it. You pay no EMIs while you study or for 1 year after the course."
+      intro="Add your fees and anything else you borrow, as you take it. You pay no EMIs while you study or during the moratorium after the course."
       inputs={
         <>
           <GroupLabel>Fees</GroupLabel>
@@ -160,7 +160,7 @@ export default function EducationTool({ edu, setEdu }) {
               <select aria-label="From year" className={`${selectCls} min-w-0 flex-1`} value={yearOf(c.month)}
                 onChange={(e) => setChange(i, { month: (Number(e.target.value) - 1) * 12 + monthIn(c.month) })}>
                 {Array.from({ length: Math.max(lastYear, yearOf(c.month)) }, (_, k) => k + 1).map((y) => (
-                  <option key={y} value={y}>Year {y}{y < r.startYear ? ' (studying)' : ''}</option>
+                  <option key={y} value={y}>Year {y}{y <= edu.courseYears ? ' (studying)' : y < r.startYear ? ' (moratorium)' : ''}</option>
                 ))}
               </select>
               <select aria-label="Month" className={`${selectCls} w-24 shrink-0`} value={monthIn(c.month)}
@@ -188,7 +188,7 @@ export default function EducationTool({ edu, setEdu }) {
           </Check>
 
           <GroupLabel>Course length</GroupLabel>
-          <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" hint={`EMIs start in year ${r.startYear}`} />
+          <Field label="Course length" value={edu.courseYears} onChange={set('courseYears')} min={1} max={5} step={1} kind="years" />
 
           <GroupLabel>Interest you've paid</GroupLabel>
           {payments.length === 0 && <p className="pt-3 text-xs">Paying some interest while you study? Add what you paid each month. Interest you don't pay is added to the loan when EMIs start, and anything above the interest cuts the loan.</p>}
@@ -205,17 +205,18 @@ export default function EducationTool({ edu, setEdu }) {
           {payments.length > 0 && <dl className="pt-2"><Row label="Total interest paid so far" value={formatINR(paidSoFar)} strong /></dl>}
 
           <GroupLabel>Repayment</GroupLabel>
+          <Field label="Moratorium after course" value={edu.moratoriumYears ?? 1} onChange={set('moratoriumYears')} min={0} max={3} step={0.5} kind="years" hint={`EMIs start in month ${monthIn(r.startMonth)} of year ${r.startYear}`} />
           <Field label="Repay over" value={edu.repayYears} onChange={set('repayYears')} min={1} max={15} step={1} kind="years" />
         </>
       }
       results={
         <>
-          <Headline label="EMI when repayment starts" note={`from year ${r.startYear}, after ${edu.courseYears} ${edu.courseYears === 1 ? 'year' : 'years'} of course and 1 year of moratorium`}>
+          <Headline label="EMI when repayment starts" note={`from year ${r.startYear}, after ${edu.courseYears} ${edu.courseYears === 1 ? 'year' : 'years'} of course${r.graceMonths ? ` and ${formatMonths(r.graceMonths)} of moratorium` : ', with no moratorium'}`}>
             <RollingINR value={r.firstEmi} />
           </Headline>
           <Banter pick={eduBanter(r)} />
           <Reveal className="border-t border-line py-6">
-            <LoanTimeline courseYears={edu.courseYears} graceMonths={12} repayYears={edu.repayYears} tranches={r.oneOffs.map((o) => ({ month: o.month - 1, amount: o.amount }))} />
+            <LoanTimeline courseYears={edu.courseYears} graceMonths={r.graceMonths} repayYears={edu.repayYears} tranches={r.oneOffs.map((o) => ({ month: o.month - 1, amount: o.amount }))} />
           </Reveal>
           <dl>
             {r.rateChanges && <Row label={`Highest EMI (at ${r.maxEmiRate}%)`} value={formatINR(r.maxEmi)} strong />}

@@ -118,7 +118,7 @@ test('80E: paying interest while studying starts the clock; no income then means
   const e = educationLoan({ rate: 9, courseYears: 2, oneOffs: lump(1000000), payMonthly: 2000, repayYears: 15 })
   const t = tax80E(e.years, 30)
   assert.equal(t.firstYear, 1)
-  assert.equal(t.lostYears, 3)
+  assert.equal(t.lostYears, 2) // the 2 course years; the moratorium year after the course counts
   assert.equal(t.rows.at(-1).year, 8)
   const withIncome = tax80E(e.years, 30, { incomeWhileStudying: true })
   assert.ok(withIncome.total > t.total)
@@ -222,4 +222,35 @@ test('education loan: rate changes in any month; keep EMI (loan runs longer) or 
   // a change during the course counts as simple interest from that month
   const early = educationLoan({ ...base, rateChanges: [{ month: 7, rate: 10 }] })
   assert.ok(early.interestDuringStudy > flat.interestDuringStudy)
+})
+
+test('education loan: moratorium after the course can be 0 to 3 years, simple interest throughout', () => {
+  const base = { rate: 10, courseYears: 2, oneOffs: lump(1000000), repayYears: 10 }
+  const none = educationLoan({ ...base, moratoriumYears: 0 })
+  const one = educationLoan({ ...base })
+  const three = educationLoan({ ...base, moratoriumYears: 3 })
+  const half = educationLoan({ ...base, moratoriumYears: 0.5 })
+  assert.equal(none.startYear, 3)
+  assert.equal(one.startYear, 4)
+  assert.equal(three.startYear, 6)
+  assert.equal(half.startYear, 3)
+  assert.equal(half.startMonth, 31)
+  // simple interest: 10% a year on ₹10 lakh, no compounding
+  assert.ok(Math.abs(none.interestDuringStudy - 200000) < 1)
+  assert.ok(Math.abs(one.interestDuringStudy - 300000) < 1)
+  assert.ok(Math.abs(three.interestDuringStudy - 500000) < 1)
+  assert.ok(Math.abs(half.interestDuringStudy - 250000) < 1)
+  assert.ok(Math.abs(three.startBalance - 1500000) < 1)
+  // each loan year appears once, even when EMIs start mid-year
+  const ys = half.years.map((y) => y.year)
+  assert.deepEqual(ys, [...new Set(ys)])
+  assert.equal(half.years[2].phase, 'emi')
+})
+
+test('80E: interest paid in moratorium years after the course counts', () => {
+  const e = educationLoan({ rate: 10, courseYears: 2, oneOffs: lump(1000000), payMonthly: 8334, moratoriumYears: 2, repayYears: 10 })
+  const t = tax80E(e.years, 30)
+  assert.equal(t.firstYear, 1)
+  assert.equal(t.rows[0].saved, 0) // studying, no income
+  assert.ok(t.rows[2].saved > 0) // year 3: moratorium after the course
 })
