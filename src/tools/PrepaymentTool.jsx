@@ -55,7 +55,9 @@ export default function PrepaymentTool({ loan, setLoan }) {
           <Segmented label="What do you want the extra payment to do?" value={lower} onChange={setLower}
             options={[['tenure', 'Finish loan sooner'], ['emi', 'Pay less each month']]} />
           <p className="pt-2 text-sm">
-            {lowerEmi
+            {payment <= 0
+              ? <>Add an extra payment above to see how it changes your loan.</>
+              : lowerEmi
               ? <>Same end date, smaller EMI. Your EMI drops from <span className="num">{formatINR(p.emi)}</span> to <span className="num">{formatINR(p.newEmi)}</span>.</>
               : <>Same EMI, loan ends earlier (saves more interest). It ends in {formatMonths(p.newMonths)} instead of {formatMonths(months)}.</>}
           </p>
