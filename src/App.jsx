@@ -166,7 +166,7 @@ export default function App() {
   const [tab, setTab] = useState(initialTab)
   const [loan, setLoan] = useState(initialLoan)
   const [edu, setEdu] = useState({
-    fees: [433000, 433000, 433000, 433000, 433000, 433000], others: [], rate: 6.75, rateChanges: [],
+    fees: [433000], others: [], rate: 6.75, rateChanges: [],
     courseYears: 2, payments: [], subsidy: false, moratoriumYears: 1, repayYears: 10, onRateChange: 'emi',
   })
   const t = useMotionTokens()
