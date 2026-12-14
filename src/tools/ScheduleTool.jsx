@@ -50,8 +50,8 @@ export default function ScheduleTool({ loan, setLoan }) {
         ...d.rows.map((r) => [{ value: r.month }, { value: r.label }, money(r.principal + r.interest), money(r.principal), money(r.interest), money(r.balance)]),
       ]
       await writeExcelFile([
-        { data: summary, sheet: 'By year', columns: [{ width: 24 }, { width: 8 }, { width: 18 }, { width: 18 }, { width: 18 }] },
         { data: monthly, sheet: 'Every month', columns: [{ width: 9 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 16 }], stickyRowsCount: 1 },
+        { data: summary, sheet: 'By year', columns: [{ width: 24 }, { width: 8 }, { width: 18 }, { width: 18 }, { width: 18 }] },
       ])
         .toFile(`emi-schedule-${loan.amount}-${loan.rate}pct-${loan.years}y.xlsx`)
       setState('done')
