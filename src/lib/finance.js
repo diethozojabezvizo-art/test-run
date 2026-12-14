@@ -345,6 +345,8 @@ export function stepUpYears(principal, annualRate, years, growthPct) {
 }
 
 // ---------- Part payments: once, every year or every month ----------
+// Banks add 18% GST on top of any prepayment charge.
+export const GST_ON_CHARGE = 0.18
 // `start` is the EMI number after which the first part payment is made.
 // lower = 'tenure' keeps the EMI and ends the loan sooner (what most banks do);
 // lower = 'emi' keeps the end date and recalculates a smaller EMI after each payment.
@@ -372,7 +374,8 @@ export function prepaymentPlan(principal, annualRate, years, { amount, start, ev
     emi: baseEmi, newEmi: lower === 'emi' ? monthly : baseEmi,
     baseInterest, newInterest: interest, interestSaved: baseInterest - interest,
     newMonths: m, monthsSaved: months - m, totalPrepaid: prepaid,
-    totalCharge: charge, netSaved: baseInterest - interest - charge,
+    charge, gst: charge * GST_ON_CHARGE, totalCharge: charge * (1 + GST_ON_CHARGE),
+    netSaved: baseInterest - interest - charge * (1 + GST_ON_CHARGE),
   }
 }
 
