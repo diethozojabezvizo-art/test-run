@@ -5,6 +5,7 @@
   Tease the bank and the numbers, never the visitor.
 
   Ranges
+  - EMI tab: loan amount band and rate band together (one line).
   - Loan amount: low under ₹10 lakh, medium ₹10 lakh to ₹50 lakh, high above ₹50 lakh.
   - Interest rate: low under 8%, medium 8% to 12%, high above 12%.
   - Tenure (Schedule): up to 10 years, 11 to 20 years, 21 to 30 years.
@@ -17,15 +18,23 @@ export const rateBand = (rate) => (rate < 8 ? 'low' : rate <= 12 ? 'medium' : 'h
 export const tenureBand = (years) => (years <= 10 ? 'short' : years <= 20 ? 'medium' : 'long')
 export const prepayBand = (amount) => (!(amount > 0) ? 'none' : amount < LAKH ? 'small' : amount <= 5 * LAKH ? 'medium' : 'large')
 
-const AMOUNT = {
-  low: 'A modest loan. The bank barely had time to learn your name.',
-  medium: 'A sensible loan. Your future self has already left a five-star review.',
-  high: 'Somewhere, a bank manager just loosened their tie and opened the good biscuits.',
-}
-const RATE = {
-  low: 'A rate this low is so rare, the bank may quietly ask for it back.',
-  medium: 'A fair rate. The bank is pleased, though not quite open-the-champagne pleased.',
-  high: "At this rate, you are not just borrowing money. You are funding the bank's annual party.",
+// EMI tab: one line from the loan amount band and the rate band together.
+const EMI_LINES = {
+  low: {
+    low: 'A small loan at a low rate. The bank is lending to you mostly out of politeness.',
+    medium: 'A modest loan at a fair rate. The bank barely had time to learn your name.',
+    high: 'A small loan with a steep rate. Premium prices for an economy ticket.',
+  },
+  medium: {
+    low: 'A sensible loan at a rare low rate. Your future self has already left a five-star review.',
+    medium: 'A sensible loan at a fair rate. The bank is pleased, though not quite open-the-champagne pleased.',
+    high: "A sensible loan at a steep rate. You are now partly funding the bank's annual party.",
+  },
+  high: {
+    low: 'A big loan at a rate this low. Somewhere, a bank manager is quietly reconsidering their career.',
+    medium: 'A big loan at a fair rate. Somewhere, a bank manager just loosened their tie and opened the good biscuits.',
+    high: 'A big loan at a steep rate. The bank may consider naming a building after you.',
+  },
 }
 const TENURE = {
   short: 'A short tenure. The interest arrived, looked around and left early.',
@@ -39,16 +48,15 @@ const PREPAY = {
   large: 'A part payment this size deserves a slow-motion replay. The bank will not be watching.',
 }
 
-// EMI tab: one line for the loan amount, one for the rate. An EMI of ₹1 lakh
-// or more gets the recovery-agents line in place of the amount line.
+// One line per tab. An EMI of ₹1 lakh or more gets the recovery-agents line.
 export function emiBanter({ amount, rate, emi }) {
-  const first = emi >= LAKH ? "At this EMI, the bank won't send you an SMS reminder. It will send recovery agents." : AMOUNT[amountBand(amount)]
-  return [first, RATE[rateBand(rate)]]
+  if (emi >= LAKH) return ["At this EMI, the bank won't send you an SMS reminder. It will send recovery agents."]
+  return [EMI_LINES[amountBand(amount)][rateBand(rate)]]
 }
 
 export const scheduleBanter = ({ years }) => [TENURE[tenureBand(years)]]
 
-export const prepayBanter = ({ amount, rate, payment }) => [AMOUNT[amountBand(amount)], RATE[rateBand(rate)], PREPAY[prepayBand(payment)]]
+export const prepayBanter = ({ payment }) => [PREPAY[prepayBand(payment)]]
 
 export function compareBanter({ diff }) {
   if (Math.abs(diff) < 1) return ['Identical loans. Choose the bank with the better customer service.']
