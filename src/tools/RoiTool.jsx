@@ -12,7 +12,7 @@ const PAY_RISE = 8 // % a year, the same for both salaries
 
 export default function RoiTool({ edu }) {
   const loan = educationLoan(edu)
-  const [cost, setCost] = useState(() => Math.round(loan.taken / 10000) * 10000 || 2000000)
+  const [cost, setCost] = useState(() => Math.round(loan.taken / 1000) * 1000 || 2618000)
   const [oldSalary, setOldSalary] = useState(600000)
   const [newSalary, setNewSalary] = useState(2000000)
   const courseYears = edu.courseYears

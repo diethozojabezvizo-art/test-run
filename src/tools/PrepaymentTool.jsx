@@ -48,7 +48,7 @@ export default function PrepaymentTool({ loan, setLoan }) {
           <Segmented label="How often" value={every} onChange={(v) => { setEvery(v); if (v === 'month' && amount > 50000) setAmount(5000); if (v !== 'month' && amount < 50000) setAmount(v === 'year' ? 100000 : 500000) }}
             options={[['once', 'Once'], ['year', 'Every year'], ['month', 'Every month']]} />
           <Field label={every === 'once' ? 'Amount' : `Amount ${EVERY[every]}`} value={payment} onChange={setAmount}
-            min={every === 'month' ? 1000 : 10000} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
+            min={0} max={loan.amount} step={every === 'month' ? 1000 : 10000} kind="money" />
           <Field label={every === 'once' ? 'Paid after EMI number' : 'Starting after EMI number'} value={when} onChange={setMonth}
             min={1} max={maxMonth} step={1} kind="months" hint={`after ${formatMonths(when)}`} />
           <Segmented label="What do you want the extra payment to do?" value={lower} onChange={setLower}
